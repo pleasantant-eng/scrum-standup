@@ -1516,6 +1516,25 @@ let loadedBoard = null;      // 已從 Sheets 載入的看板
 let bbpDocs = loadFromStorage(STORAGE_KEY_DOCS, getDefaultDocs());
 let progressData = loadFromStorage(STORAGE_KEY_PROGRESS, getDefaultProgress());
 
+// ★ v2.5：逐列增量存檔追蹤。儲存至 Sheets 時只送出「這次 session 裡真的被新增/
+// 編輯過的主項目」與「明確被刪除的子系統/主項目」，不再整批送出全部 progressData。
+// 這樣即使畫面上有套用 ITSR 篩選／搜尋、或是 Sheet 上有這個分頁不知道的其他資料，
+// 存檔都不會去動到沒被標記異動的列。
+let progressDirtyMasters = { opt: new Set(), req: new Set() }; // 本次異動過的主項目 id
+let progressPendingDeletes = [];                                 // 本次明確要刪除的子系統 sysId
+
+function markProgressDirty(type, masterId) {
+  if (!progressDirtyMasters[type]) progressDirtyMasters[type] = new Set();
+  progressDirtyMasters[type].add(masterId);
+}
+function clearProgressDirtyState() {
+  progressDirtyMasters = { opt: new Set(), req: new Set() };
+  progressPendingDeletes = [];
+}
+function hasProgressUnsavedChanges() {
+  return progressDirtyMasters.opt.size > 0 || progressDirtyMasters.req.size > 0 || progressPendingDeletes.length > 0;
+}
+
 /* ══════════════════════════════════════
    LocalStorage 工具
 ══════════════════════════════════════ */
@@ -1647,7 +1666,8 @@ function initProgress() {
   const title = document.getElementById('progress-title');
   if(title) title.textContent = (progressBoard === 'ied') ? '🚀 IED 進度追蹤' : '📈 BBP 進度追蹤';
   if(loadedBoard !== progressBoard) {
-    progressData = { opt:[], req:[] };
+    // ★ 清空畫面前先交給 loadProgressFromSheets 自己判斷：如果目前還有尚未存檔的
+    // 異動，會先跳出確認，不會切換看板就悄悄把還沒存檔的編輯內容蓋掉。
     renderProgress();
     loadProgressFromSheets().catch(()=>{});
   } else {
@@ -3144,6 +3164,7 @@ function updateMasterCell(type, rowId, field, val) {
   const row = progressData[type].find(r=>r.id===rowId);
   if(row) row[field] = val;
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
+  markProgressDirty(type, rowId);
 }
 
 function updateDetailCell(type, masterId, sysId, field, val) {
@@ -3152,6 +3173,7 @@ function updateDetailCell(type, masterId, sysId, field, val) {
   const sys = (master.systems||[]).find(s=>s.id===sysId);
   if(sys) sys[field] = val;
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
+  markProgressDirty(type, masterId);
   // refresh point total in master row
   const pts = calcTotalPoints(master.systems);
   const tbody = document.getElementById('tbody-'+type);
@@ -3174,6 +3196,7 @@ function addProgressRow(type) {
     systems:[{id:newId+'_sys1',system:'WMS',ra:'',raDate:'',sa:'',saDate:'',pd:'',pdDate:'',status:'',raPoint:'',saPoint:'',pdPoint:'',uatPoint:''}]
   });
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
+  markProgressDirty(type, newId);
   renderTable(type);
 }
 
@@ -3184,6 +3207,7 @@ function addDetailRow(type, masterId) {
   master._expanded = true;
   master.systems.push({id:masterId+'_sys'+Date.now(),system:'',ra:'',raDate:'',sa:'',saDate:'',pd:'',pdDate:'',status:'',raPoint:'',saPoint:'',pdPoint:'',uatPoint:''});
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
+  markProgressDirty(type, masterId);
   renderTable(type);
 }
 
@@ -3191,6 +3215,9 @@ function deleteMasterRow(type, rowId) {
   const master = (progressData[type]||[]).find(r=>r.id===rowId);
   const name = master ? master.name : '此項目';
   if(!confirm(`確定要刪除「${name}」及其所有子系統記錄？`)) return;
+  // 記下這個主項目目前所有子系統的 sysId，存檔時要明確告知後端刪除這幾列
+  (master && master.systems || []).forEach(s => { if(s.id) progressPendingDeletes.push(s.id); });
+  progressDirtyMasters[type].delete(rowId); // 已經整個刪除了，不需要再被當成「要更新」
   progressData[type] = progressData[type].filter(r=>r.id!==rowId);
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
   renderTable(type);
@@ -3201,6 +3228,7 @@ function deleteDetailRow(type, masterId, sysId) {
   if(!master) return;
   if((master.systems||[]).length <= 1) { showToast('至少需要保留一個子系統','error'); return; }
   if(!confirm('確定要刪除此子系統記錄？')) return;
+  progressPendingDeletes.push(sysId); // 明確告知後端只刪這一列
   master.systems = master.systems.filter(s=>s.id!==sysId);
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
   renderTable(type);
@@ -3358,9 +3386,9 @@ function initGantt() {
 
   ganttAllMonths = [];
   ganttSelMonths = new Set();
-  if(needsReload) {
-    progressData = { opt:[], req:[] }; // 避免畫面短暫殘留前一個看板（IED）的資料
-  }
+  // ★ 不在這裡預先清空 progressData：如果目前（例如在 IED 進度頁）還有尚未
+  // 存檔的異動，交給 loadProgressFromSheets 自己的確認機制判斷要不要繼續，
+  // 不要還沒問使用者就先把可能還沒存檔的編輯內容清空。
 
   const refresh = () => {
     buildGanttMonthList();
@@ -3928,26 +3956,33 @@ document.addEventListener('mousemove', e=>{
 
 /* ══════════════════════════════════════
    BBP 進度 — 儲存至 Sheets / 從 Sheets 載入
-   ★ 已移除自動即時儲存（debounce autosave）：多人同時編輯時，背景自動儲存
-   會用「整表覆寫」的方式把別人剛存的異動蓋掉，且使用者不容易查覺是誰蓋了誰。
-   現在只保留手動「↑ 儲存至 Sheets」按鈕，讓使用者自己決定何時真正寫回 Sheets。
+   ★ v2.5：改成逐列增量存檔，只送出「這次 session 真的新增/編輯過的主項目」
+   與「明確刪除的項目」，不再整批送出全部 progressData。原本整表覆寫的方式，
+   只要這個分頁載入資料之後、Sheet 上又被其他分頁/同事新增過資料，存檔就會把
+   那些「這個分頁不知道存在」的資料一起清空——這是真的發生過的資料遺失事故，
+   跟畫面上是否套用篩選無關，是存檔機制本身的問題。
+   自動即時儲存（debounce autosave）已移除，只保留手動「↑ 儲存至 Sheets」按鈕。
 ══════════════════════════════════════ */
 async function syncProgressToSheets() {
   if(isBusyProgress) return;
-  const totalRows = (progressData.opt||[]).length + (progressData.req||[]).length;
-  if(!totalRows) { showToast('尚無進度資料可同步','error'); return; }
+  if(!hasProgressUnsavedChanges()) { showToast('尚無異動可同步','error'); return; }
   isBusyProgress = true;
   const btn = document.getElementById('progress-sync-btn');
   const origHTML = btn ? btn.innerHTML : '';
   if(btn) { btn.textContent = '⏳ 儲存中...'; btn.disabled = true; }
-  showLoading('儲存資料至 Google Sheets...', 'progress-status-bar');
-  // Flatten for GAS: each system row becomes one spreadsheet row
-  const flatData = { opt:[], req:[] };
+  showLoading('儲存異動至 Google Sheets...', 'progress-status-bar');
+
+  // 只打包「被標記為異動」的主項目目前的完整內容（含它現有的每個子系統），
+  // 沒被標記的主項目完全不會出現在這次送出的 upserts 裡。
+  const upserts = [];
   ['opt','req'].forEach(type=>{
+    const dirtyIds = progressDirtyMasters[type] || new Set();
+    if(!dirtyIds.size) return;
     (progressData[type]||[]).map(upgradeProgressItem).forEach(m=>{
+      if(!dirtyIds.has(m.id)) return;
       (m.systems||[]).forEach(sys=>{
-        flatData[type].push({
-          id:m.id, mis:m.mis, name:m.name,
+        upserts.push({
+          type, id:m.id, mis:m.mis, name:m.name,
           itsr:m.itsr||'', integTest:m.integTest||'', golive:m.golive||'',
           deliveryDate:m.deliveryDate||'',
           memo:m.memo||'',
@@ -3964,13 +3999,19 @@ async function syncProgressToSheets() {
       });
     });
   });
+  const deletes = progressPendingDeletes.slice();
+
   try {
-    const result = await callGAS({ action: 'saveProgress', data: JSON.stringify(flatData), board: progressBoard });
+    const result = await callGAS({
+      action: 'saveProgressDelta',
+      data: JSON.stringify({ upserts, deletes }),
+      board: progressBoard
+    });
     hideLoading('progress-status-bar');
     if(result && result.ok) {
-      const total = (progressData.opt||[]).length + (progressData.req||[]).length;
-      setStatus('ok', `已儲存 ${total} 筆進度資料至 Sheets`, 'progress-status-bar');
-      showToast('✅ 已儲存進度至 Sheets', 'success');
+      clearProgressDirtyState(); // 已經成功寫回 Sheets，這次 session 的異動標記可以清空了
+      setStatus('ok', `已儲存 ${upserts.length} 筆異動、刪除 ${deletes.length} 筆`, 'progress-status-bar');
+      showToast('✅ 已儲存異動至 Sheets', 'success');
     } else {
       throw new Error((result && result.message) || '儲存失敗');
     }
@@ -3978,6 +4019,7 @@ async function syncProgressToSheets() {
     hideLoading('progress-status-bar');
     setStatus('error', '儲存失敗：' + e.message, 'progress-status-bar');
     showToast('❌ 儲存失敗：' + e.message, 'error');
+    // 失敗時不清空 dirty 標記／deletes，讓使用者可以再按一次重試，不會遺漏這次異動
   }
   if(btn) { btn.innerHTML = origHTML; btn.disabled = false; }
   isBusyProgress = false;
@@ -3985,6 +4027,14 @@ async function syncProgressToSheets() {
 
 async function loadProgressFromSheets() {
   if(isBusyProgress) return;
+  // ★ 重新整理／切換看板都會整批換掉 progressData，如果目前有尚未按「儲存至
+  // Sheets」的異動，要先讓使用者確認，避免這些還沒存檔的編輯內容被悄悄蓋掉。
+  if(hasProgressUnsavedChanges()) {
+    const ok = confirm('目前有尚未儲存至 Sheets 的異動，重新整理會遺失這些變更，確定要繼續嗎？');
+    if(!ok) return;
+    clearProgressDirtyState();
+  }
+  progressData = { opt:[], req:[] };
   isBusyProgress = true;
   const btn = document.getElementById('progress-load-btn');
   const origHTML = btn ? btn.innerHTML : '';
