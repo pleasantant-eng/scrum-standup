@@ -597,6 +597,20 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
 .detail-sys-row:hover td{filter:brightness(0.97)}
 /* 新增系統按鈕列 */
 .detail-add-row td{background:#fafcff}
+/* BBP 進度「欄位組合」：隱藏的需求欄位（表頭 th 和每列 td 都帶 pc-xxx，DOM 位置不變，原本依 nth-child 設的欄寬不受影響） */
+.master-detail-table.hide-name .pc-name,.master-detail-table.hide-itsr .pc-itsr,
+.master-detail-table.hide-integTest .pc-integTest,.master-detail-table.hide-golive .pc-golive,
+.master-detail-table.hide-deliveryDate .pc-deliveryDate,.master-detail-table.hide-memo .pc-memo{display:none}
+/* 有隱藏欄位時，由這一欄吸收多出來的寬度（其他欄維持原本寬度） */
+.progress-table.master-detail-table th.col-elastic{width:auto!important}
+/* 可見的需求欄位比子系統欄位群組少時，子系統欄位改成同一格內橫向排列 */
+.detail-flow{display:flex;flex-wrap:nowrap;align-items:stretch}
+.detail-flow>.detail-group{flex:0 0 auto;padding:5px 8px;border-right:1px solid var(--border);box-sizing:border-box}
+.colview-select{font-family:var(--font);font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);max-width:220px}
+.colview-select.is-custom{border-color:#f59e0b;background:#fffbeb}
+.colview-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px}
+.colview-row label{white-space:nowrap;font-weight:600;color:var(--text2)}
+.colview-row input[type=text]{flex:1;min-width:0;font-family:var(--font);font-size:13px;padding:6px 10px;border:1px solid var(--border);border-radius:8px}
 /* Badge */
 .sys-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
 .sys-wms{background:#dbeafe;color:#1e40af}
@@ -756,6 +770,64 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
   background:#fff;color:var(--text2);cursor:pointer;font-family:var(--font);transition:all 0.15s}
 .gantt-month-btn:hover{background:#f1f5f9;border-color:#cbd5e1}
 
+/* ══════════════════════════════════════
+   BBP／IED 進度頁外觀（2026-11-27 改版：只改外觀，功能不變；全部限定在 #page-progress，不影響其他頁）
+   按鈕分三級：實心藍＝整頁唯一主要動作（儲存至 Sheets）；淺藍＝新增；白底＝一般操作
+══════════════════════════════════════ */
+#page-progress{background:#f1f5f9;min-height:calc(100vh - 90px)}
+#page-progress .progress-container{padding:1.25rem 1.5rem 4rem}
+.pg-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.pg-title{font-size:17px;font-weight:700;color:#0f172a}
+.pg-sub{font-size:12px;color:#64748b;margin-top:2px}
+.pg-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#page-progress .tb-btn{height:34px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-family:var(--font);font-size:13px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+#page-progress .tb-btn:hover{background:#f8fafc;border-color:#cbd5e1;color:#0f172a}
+#page-progress .tb-btn:focus-visible,#page-progress .itsr-filter-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+#page-progress .tb-btn:disabled{opacity:.5;cursor:not-allowed}
+#page-progress .tb-btn svg,#page-progress .itsr-filter-btn svg,.tb-group-label svg{width:15px;height:15px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#page-progress .tb-primary{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.35)}
+#page-progress .tb-primary:hover{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#page-progress .tb-soft{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+#page-progress .tb-soft:hover{background:#dbeafe;border-color:#93c5fd;color:#1e40af}
+#page-progress .progress-export-btn svg{color:#16a34a}
+#page-progress .section-toggle-btn{min-width:108px;justify-content:center}
+.tb-divider{width:1px;height:22px;background:#e2e8f0;margin:0 2px;flex-shrink:0}
+.tb-group{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 3px 0 10px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc}
+.tb-group-label{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#64748b;white-space:nowrap}
+.tb-group .colview-select{height:26px;padding:0 6px;border-radius:6px;font-size:12px}
+#page-progress .tb-group .tb-btn{height:26px;padding:0 8px;border-color:transparent;background:transparent;font-size:12px}
+#page-progress .tb-group .tb-btn:hover{background:#fff;border-color:#e2e8f0}
+#page-progress .status-bar{margin-bottom:14px;min-height:34px;padding:6px 14px;border-radius:10px;box-shadow:none}
+/* 每個區段是一張卡片：上緣色條（優化＝琥珀、需求＝藍）＋標題列＋表格 */
+#page-progress .progress-section{position:relative;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 1px 3px rgba(15,23,42,.06);margin-bottom:20px}
+#page-progress .progress-section::before{content:'';position:absolute;left:-1px;right:-1px;top:-1px;height:4px;border-radius:14px 14px 0 0;background:var(--sec-color)}
+.sec-opt{--sec-color:#f59e0b;--sec-soft:#fffbeb}
+.sec-req{--sec-color:#3b82f6;--sec-soft:#eff6ff}
+#page-progress .progress-section-header{padding:16px 16px 12px;margin:0;border-bottom:1px solid #e2e8f0}
+#page-progress .progress-section-title{font-size:16px;color:#0f172a;gap:10px}
+.sec-icon{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--sec-soft);font-size:15px}
+.section-count{font-size:12px;font-weight:600;color:#64748b;background:#f1f5f9;border-radius:999px;padding:2px 10px}
+.section-count:empty{display:none}
+.section-count.is-filtered{color:#1d4ed8;background:#eff6ff}
+.sec-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#page-progress .progress-table-wrap{border:none;border-radius:0 0 14px 14px;box-shadow:none}
+/* 搜尋框與 ITSR 篩選：和按鈕同高 */
+#page-progress .fuzzy-search-input{height:34px;width:200px;padding:0 28px 0 32px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;font-size:13px}
+#page-progress .fuzzy-search-input:focus{box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.fuzzy-search-icon{position:absolute;left:10px;width:15px;height:15px;fill:none;stroke:#94a3b8;stroke-width:2;stroke-linecap:round;pointer-events:none}
+#page-progress .itsr-filter-btn{height:34px;padding:0 12px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:#334155;font-size:13px;gap:6px}
+#page-progress .itsr-filter-btn:hover{background:#f8fafc;border-color:#cbd5e1}
+#page-progress .itsr-filter-btn.has-filter{background:#2563eb;border-color:#2563eb;color:#fff;box-shadow:0 1px 2px rgba(37,99,235,.35)}
+#page-progress .itsr-filter-btn:not(.has-filter) .itsr-filter-badge{display:none}
+/* 表格：淺色表頭；主項目白底＋左側區段色條；子系統區淡灰底 */
+#page-progress .progress-table th{background:#f8fafc;color:#475569;font-size:12px;font-weight:700;padding:11px 12px;border-bottom:1px solid #e2e8f0;letter-spacing:.02em}
+#page-progress .master-row td{background:#fff!important;border-top:1px solid #e2e8f0}
+#page-progress .master-row:hover td{background:#f8fbff!important}
+#page-progress .master-row td:first-child{box-shadow:inset 3px 0 0 var(--sec-color)}
+#page-progress .progress-table tr.master-row.row-just-added td{background:#fef3c7!important}
+#page-progress .detail-header-row td:first-child,#page-progress .detail-sys-row td:first-child,#page-progress .detail-add-row td:first-child{box-shadow:inset 3px 0 0 #e2e8f0}
+#page-progress .detail-add-row td{background:#f8fafc}
+
 /* ── 可拖拉欄寬 ── */
 .progress-table th{position:relative;user-select:none}
 .col-resizer{
@@ -863,6 +935,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
 
 /* ── BBP 進度：匯出 Excel ── */
 .export-modal{max-width:560px}
+.export-modal .modal-body{max-height:calc(100vh - 150px);overflow-y:auto} /* 筆電螢幕較矮時，內容可捲動、按鈕列不會被切掉 */
 .export-col-group{margin-bottom:12px}
 .export-col-group-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .export-col-group-title{font-size:12px;font-weight:700;color:var(--text2)}
@@ -1064,34 +1137,39 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
     <button class="page-back-btn" onclick="goHome()"><span class="back-arrow">‹</span> 返回首頁</button>
   </div>
   <div class="progress-container">
-    <!-- Sheets 同步工具列 -->
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:8px">
-      <div id="progress-title" style="font-size:16px;font-weight:700;color:var(--text)">📈 BBP 進度追蹤</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-green" id="progress-load-btn" onclick="loadProgressFromSheets()" style="font-weight:600">🔄 重新整理</button>
-        <button class="btn btn-accent" id="progress-sync-btn" onclick="syncProgressToSheets()" style="font-weight:600">↑ 儲存至 Sheets</button>
+    <!-- 頁面工具列：左＝標題；右＝檢視（欄位組合）｜資料（重新整理、儲存） -->
+    <div class="pg-toolbar">
+      <div>
+        <div id="progress-title" class="pg-title">📈 BBP 進度追蹤</div>
+        <div class="pg-sub">修改後按「存」只存單筆，或按「儲存至 Sheets」一次存全部</div>
+      </div>
+      <div class="pg-actions">
+        <div class="tb-group progress-bbp-only" title="選擇畫面要顯示哪些欄位；匯出 Excel 也只會匯出畫面上的欄位">
+          <span class="tb-group-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>欄位組合</span>
+          <select class="colview-select" id="colview-select" onchange="onColViewSelect(this.value)"></select>
+          <button class="tb-btn" onclick="openColViewModal()" title="設定欄位組合"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>設定</span></button>
+        </div>
+        <span class="tb-divider progress-bbp-only"></span>
+        <button class="tb-btn" id="progress-load-btn" onclick="loadProgressFromSheets()" title="重新從 Google Sheets 載入"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>重新整理</span></button>
+        <button class="tb-btn tb-primary" id="progress-sync-btn" onclick="syncProgressToSheets()" title="把所有尚未儲存的修改存到 Google Sheets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>儲存至 Sheets</span></button>
       </div>
     </div>
-    <div class="status-bar" id="progress-status-bar" style="margin-bottom:1.25rem">
+    <div class="status-bar" id="progress-status-bar">
       <div class="status-spinner"></div>
       <div class="dot"></div>
       <span class="status-msg-text">準備就緒</span>
     </div>
-    <div class="progress-section">
+    <section class="progress-section sec-opt">
       <div class="progress-section-header">
         <div class="progress-section-title">
-          ⚡ 優化項目
-          <span class="progress-section-badge badge-opt">優化</span>
+          <span class="sec-icon">⚡</span>優化項目
+          <span class="section-count" id="section-count-opt"></span>
         </div>
-        <div style="display:flex;gap:6px;align-items:center">
-          <button class="btn btn-sm section-toggle-btn" id="toggle-opt"
-            onclick="toggleAllRows('opt',this)" title="一鍵展開／閉合所有項目"
-            style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:600">
-            ▼ 全部展開
-          </button>
+        <div class="sec-tools">
           <div class="fuzzy-search-wrap">
+            <svg class="fuzzy-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input class="fuzzy-search-input" id="fuzzy-search-opt" type="text"
-              placeholder="🔎 搜尋單號／名稱"
+              placeholder="搜尋單號／名稱"
               oninput="onFuzzySearchChange('opt',this.value)"
               autocomplete="off">
             <button class="fuzzy-search-clear" id="fuzzy-search-clear-opt"
@@ -1100,13 +1178,16 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
           <div class="itsr-filter-wrap" id="itsr-filter-wrap-opt">
             <button class="itsr-filter-btn" id="itsr-filter-btn-opt"
               onclick="toggleItsrFilterPanel('opt',event)" title="ITSR 狀態篩選（多選）">
-              <span>🔍 ITSR 篩選</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>ITSR 篩選</span>
               <span class="itsr-filter-badge" id="itsr-filter-badge-opt">0</span>
             </button>
             <div class="itsr-filter-panel" id="itsr-filter-panel-opt"></div>
           </div>
-          <button class="btn btn-sm" onclick="addProgressRow(&#39;opt&#39;)">＋ 新增主項目</button>
-          <button class="btn btn-sm progress-export-btn" onclick="openExportModal(&#39;opt&#39;)" title="依目前 ITSR 篩選與搜尋結果匯出 Excel" style="background:#f0fdf4;border-color:#86efac;color:#15803d;font-weight:600">📥 匯出 Excel</button>
+          <button class="tb-btn section-toggle-btn" id="toggle-opt"
+            onclick="toggleAllRows('opt',this)" title="一鍵展開／閉合所有項目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg><span>全部展開</span></button>
+          <span class="tb-divider"></span>
+          <button class="tb-btn tb-soft" onclick="addProgressRow(&#39;opt&#39;)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>新增主項目</span></button>
+          <button class="tb-btn progress-export-btn progress-bbp-only" id="export-btn-opt" onclick="exportProgressExcel(&#39;opt&#39;)" title="匯出目前畫面：套用 ITSR 篩選、搜尋與欄位組合（只匯出畫面上顯示的欄位）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>匯出 Excel</span></button>
         </div>
       </div>
       <div class="progress-table-wrap">
@@ -1116,34 +1197,30 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
               <th></th>
               <th></th>
               <th>需求單號</th>
-              <th>需求名稱</th>
-              <th>ITSR狀態</th>
-              <th>預計整合測試</th>
-              <th>預計上線日期</th>
-              <th>預計交付日期</th>
-              <th>備註 Memo</th>
+              <th class="pc-name">需求名稱</th>
+              <th class="pc-itsr">ITSR狀態</th>
+              <th class="pc-integTest">預計整合測試</th>
+              <th class="pc-golive">預計上線日期</th>
+              <th class="pc-deliveryDate">預計交付日期</th>
+              <th class="pc-memo">備註 Memo</th>
               <th></th>
             </tr>
           </thead>
           <tbody id="tbody-opt"></tbody>
         </table>
       </div>
-    </div>
-    <div class="progress-section">
+    </section>
+    <section class="progress-section sec-req">
       <div class="progress-section-header">
         <div class="progress-section-title">
-          📋 需求項目
-          <span class="progress-section-badge badge-req">需求</span>
+          <span class="sec-icon">📋</span>需求項目
+          <span class="section-count" id="section-count-req"></span>
         </div>
-        <div style="display:flex;gap:6px;align-items:center">
-          <button class="btn btn-sm section-toggle-btn" id="toggle-req"
-            onclick="toggleAllRows('req',this)" title="一鍵展開／閉合所有項目"
-            style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:600">
-            ▼ 全部展開
-          </button>
+        <div class="sec-tools">
           <div class="fuzzy-search-wrap">
+            <svg class="fuzzy-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input class="fuzzy-search-input" id="fuzzy-search-req" type="text"
-              placeholder="🔎 搜尋單號／名稱"
+              placeholder="搜尋單號／名稱"
               oninput="onFuzzySearchChange('req',this.value)"
               autocomplete="off">
             <button class="fuzzy-search-clear" id="fuzzy-search-clear-req"
@@ -1152,13 +1229,16 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
           <div class="itsr-filter-wrap" id="itsr-filter-wrap-req">
             <button class="itsr-filter-btn" id="itsr-filter-btn-req"
               onclick="toggleItsrFilterPanel('req',event)" title="ITSR 狀態篩選（多選）">
-              <span>🔍 ITSR 篩選</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>ITSR 篩選</span>
               <span class="itsr-filter-badge" id="itsr-filter-badge-req">0</span>
             </button>
             <div class="itsr-filter-panel" id="itsr-filter-panel-req"></div>
           </div>
-          <button class="btn btn-sm" onclick="addProgressRow(&#39;req&#39;)">＋ 新增主項目</button>
-          <button class="btn btn-sm progress-export-btn" onclick="openExportModal(&#39;req&#39;)" title="依目前 ITSR 篩選與搜尋結果匯出 Excel" style="background:#f0fdf4;border-color:#86efac;color:#15803d;font-weight:600">📥 匯出 Excel</button>
+          <button class="tb-btn section-toggle-btn" id="toggle-req"
+            onclick="toggleAllRows('req',this)" title="一鍵展開／閉合所有項目"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg><span>全部展開</span></button>
+          <span class="tb-divider"></span>
+          <button class="tb-btn tb-soft" onclick="addProgressRow(&#39;req&#39;)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>新增主項目</span></button>
+          <button class="tb-btn progress-export-btn progress-bbp-only" id="export-btn-req" onclick="exportProgressExcel(&#39;req&#39;)" title="匯出目前畫面：套用 ITSR 篩選、搜尋與欄位組合（只匯出畫面上顯示的欄位）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>匯出 Excel</span></button>
         </div>
       </div>
       <div class="progress-table-wrap">
@@ -1168,19 +1248,19 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
               <th></th>
               <th></th>
               <th>需求單號</th>
-              <th>需求名稱</th>
-              <th>ITSR狀態</th>
-              <th>預計整合測試</th>
-              <th>預計上線日期</th>
-              <th>預計交付日期</th>
-              <th>備註 Memo</th>
+              <th class="pc-name">需求名稱</th>
+              <th class="pc-itsr">ITSR狀態</th>
+              <th class="pc-integTest">預計整合測試</th>
+              <th class="pc-golive">預計上線日期</th>
+              <th class="pc-deliveryDate">預計交付日期</th>
+              <th class="pc-memo">備註 Memo</th>
               <th></th>
             </tr>
           </thead>
           <tbody id="tbody-req"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 </div>
 
@@ -1408,24 +1488,38 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
   </div>
 </div>
 
-<!-- BBP 進度：匯出 Excel Modal -->
-<div class="modal-overlay" id="export-modal" onclick="handleModalClick(event,&#39;export-modal&#39;)">
+<!-- BBP 進度：欄位組合設定 Modal -->
+<div class="modal-overlay" id="colview-modal" onclick="handleModalClick(event,&#39;colview-modal&#39;)">
   <div class="modal export-modal">
     <div class="modal-head">
-      <span class="modal-title" id="export-modal-title">📥 匯出 Excel</span>
-      <button class="btn-del" onclick="closeModal(&#39;export-modal&#39;)">✕</button>
+      <span class="modal-title">👁 欄位組合設定</span>
+      <button class="btn-del" onclick="closeModal(&#39;colview-modal&#39;)">✕</button>
     </div>
     <div class="modal-body">
       <div class="paste-tip">
-        匯出範圍＝目前畫面（套用 ITSR 篩選與搜尋），包含尚未儲存至 Sheets 的修改。<br>
-        只勾「需求」欄位 → 每個需求一列；有勾「子系統」欄位 → 每個子系統一列，需求欄位每列重複。
+        勾選畫面要顯示的欄位，取個名稱存起來（存在 Google Sheets，大家共用）。匯出 Excel 只會匯出畫面上顯示的欄位。<br>
+        ⚠️ 隱藏只是「不顯示」，資料仍會下載到瀏覽器，不能當成保密機制。
       </div>
-      <div id="export-col-list"></div>
-      <div class="export-summary" id="export-summary"></div>
+      <div class="colview-row">
+        <label for="colview-edit-from">從組合帶入</label>
+        <select class="colview-select" id="colview-edit-from" onchange="onColViewEditFrom(this.value)" style="flex:1;max-width:none"></select>
+      </div>
+      <div id="colview-col-list"></div>
+      <div class="colview-row" style="margin-top:12px">
+        <label for="colview-name">組合名稱</label>
+        <input type="text" id="colview-name" maxlength="30" oninput="updateColViewSummary()" placeholder="例如：給 User 看" autocomplete="off">
+      </div>
+      <label class="itsr-filter-item" style="margin-bottom:10px">
+        <input type="checkbox" id="colview-default" onchange="updateColViewSummary()">
+        <span>設為全站預設（任何人開啟 BBP 進度都先套用這一組）</span>
+      </label>
+      <div class="export-summary" id="colview-summary"></div>
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="closeModal(&#39;export-modal&#39;)">取消</button>
-      <button class="btn btn-accent" id="export-confirm-btn" onclick="confirmExportExcel()">📥 下載 Excel</button>
+      <button class="btn" id="colview-del-btn" onclick="deleteColView()" style="margin-right:auto;color:#dc2626;border-color:#fecaca">🗑 刪除組合</button>
+      <button class="btn" onclick="closeModal(&#39;colview-modal&#39;)">取消</button>
+      <button class="btn" id="colview-apply-btn" onclick="applyColViewFromModal()" title="只改目前畫面，不存到 Sheets">只套用到畫面</button>
+      <button class="btn btn-accent" id="colview-save-btn" onclick="saveColViewFromModal()">💾 儲存組合並套用</button>
     </div>
   </div>
 </div>
@@ -2957,10 +3051,92 @@ function getVisibleProgressRows(type) {
     .filter(r => forced.has(r.id) || progressRowPassesFilter(type, r));
 }
 
+// ── 子系統欄位群組（欄位組合用）：標題與內容；只產生目前要顯示的欄位 ──
+const DETAIL_HEAD_STYLE = 'font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;padding:4px 8px;background:#f8fafc;border-bottom:1px solid var(--border)';
+const DETAIL_POINT_FIELDS = [['raPoint','RA'],['saPoint','SA'],['pdPoint','PD'],['uatPoint','UAT']];
+function detailGroupHead(g) {
+  if(g.id === 'system') return '系統';
+  if(g.id === 'status') {
+    const parts = [];
+    if(colOn('status')) parts.push('狀態');
+    if(DETAIL_POINT_FIELDS.some(([f]) => colOn(f))) parts.push('Points');
+    return parts.join(' / ');
+  }
+  const who = g.id.toUpperCase(); // RA／SA／PD
+  return (colOn(g.keys[0]) ? `<span style="margin-right:48px">${who} 負責人</span>` : '')
+       + (colOn(g.keys[1]) ? `<span>${who} 預計</span>` : '');
+}
+function detailGroupBody(g, type, r, sys) {
+  if(g.id === 'system') {
+    const colorCls = getSysColorClass(sys.system);
+    return `<span class="sys-badge ${colorCls==='sys-color-wms'?'sys-wms':colorCls==='sys-color-laas'?'sys-laas':'sys-other'}" style="margin-right:4px">${esc(sys.system)||'?'}</span>
+          <input class="cell-input" value="${esc(sys.system)}"
+            onchange="updateDetailCell('${type}','${r.id}','${sys.id}','system',this.value);rerenderSysBadge(this)"
+            placeholder="系統別" style="font-size:12px;font-weight:600;width:60px;display:none">
+          <button onclick="toggleSysNameEdit(this)" style="font-size:10px;color:var(--text3);background:none;border:none;cursor:pointer;padding:0 2px" title="編輯系統別">✎</button>`;
+  }
+  if(g.id === 'status') {
+    const statusCls = STATUS_CLASS[sys.status]||'';
+    const points = DETAIL_POINT_FIELDS.filter(([f]) => colOn(f));
+    return `<div style="display:flex;flex-direction:column;gap:4px">
+            ${colOn('status') ? `<select class="status-select ${statusCls}" style="flex-shrink:0;width:fit-content"
+              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','status',this.value);this.className='status-select '+(STATUS_CLASS[this.value]||'')">
+              ${STATUS_OPTS.map(s=>`<option value="${s}" ${sys.status===s?'selected':''}>${s||'—'}</option>`).join('')}
+            </select>` : ''}
+            ${points.length ? `<div style="display:flex;align-items:center;gap:3px;flex-wrap:nowrap;white-space:nowrap">
+              ${points.map(([f,lbl])=>`
+                <span style="font-size:9px;color:var(--text3);font-weight:600">${lbl}</span>
+                <input type="number" class="point-input" value="${sys[f]!==''&&sys[f]!=null?sys[f]:''}" step="0.5" min="0" placeholder="—"
+                  onchange="updateDetailCell('${type}','${r.id}','${sys.id}','${f}',this.value?parseFloat(this.value):'')">
+              `).join('')}
+            </div>` : ''}
+          </div>`;
+  }
+  // RA／SA／PD：負責人 + 預計日期
+  const [who, when] = g.keys;
+  return `<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
+            ${colOn(who) ? `<input class="cell-input" value="${esc(sys[who]||'')}"
+              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','${who}',this.value)"
+              placeholder="負責人" style="font-size:12px;width:60px;flex-shrink:0">` : ''}
+            ${colOn(when) ? `<input type="date" class="cell-date-picker" value="${dateToInputVal(sys[when]||'')}"
+              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','${when}',inputValToDate(this.value))"
+              style="border:none;background:transparent;font-family:var(--mono);font-size:12px;color:var(--text2);min-width:100px;flex:1">` : ''}
+          </div>`;
+}
+
 function renderTable(type) {
   const tbody = document.getElementById('tbody-'+type);
   const filterSet = itsrFilter[type] || new Set();
   const fuzzyQ = fuzzySearchState[type] || '';
+  syncSectionCount(type);
+
+  // 欄位組合：隱藏的需求欄位用 class 藏起來（th 與 td 都帶 pc-xxx）
+  const table = document.getElementById('table-'+type);
+  COLVIEW_TABLE_COLS.forEach(k => table.classList.toggle('hide-'+k, !colOn(k)));
+  const nData     = 1 + COLVIEW_TABLE_COLS.filter(colOn).length;   // 需求單號＋看得到的需求欄位
+  const totalCols = nData + 3;                                     // ＋拖曳/存、展開、刪除
+  const sysGroups = COLVIEW_SYS_GROUPS.filter(g => g.keys.some(colOn));
+  const flowMode  = sysGroups.length > nData; // 子系統群組比可用欄位多 → 改成同一格橫向排列
+  // 有隱藏需求欄位時：指定一欄吸收多出來的寬度（否則固定欄寬會等比放大，拖曳／展開欄變很寬），
+  // 並把表格最小寬度設成「看得到的欄位原本寬度加總」；全部欄位都顯示時維持原本版面
+  const hiddenMode = COLVIEW_TABLE_COLS.some(k => !colOn(k));
+  const elasticKey = hiddenMode ? (colOn('name') ? 'name' : colOn('memo') ? 'memo' : 'mis') : null;
+  table.querySelectorAll('thead th').forEach((th, i) => th.classList.toggle('col-elastic', !!elasticKey && i === COL_TH_INDEX[elasticKey]));
+  if(hiddenMode) {
+    const dataW = ['mis'].concat(COLVIEW_TABLE_COLS.filter(colOn)).reduce((n, k) => n + COL_DEFAULT_W[k], 0);
+    const flowW = flowMode ? sysGroups.reduce((n, g) => n + g.flowWidth, 0) : 0;
+    table.style.minWidth = (COL_FIXED_W + Math.max(dataW, flowW)) + 'px';
+  } else {
+    table.style.minWidth = '';
+  }
+
+  // 記憶體裡的資料還不是這個看板的（剛開網頁、剛切換看板），或 BBP 還沒拿到欄位組合 → 先不顯示資料。
+  // 避免切換看板時，另一個看板的資料用「全部欄位」閃一下，把欄位組合要隱藏的欄位露出來
+  if(loadedBoard !== progressBoard || (progressBoard === 'bbp' && !colViewReady)) {
+    tbody.innerHTML = `<tr><td colspan="${totalCols}" style="padding:24px;text-align:center;color:var(--text3);font-size:13px;background:#fafbfc">⏳ 載入中…（若一直停在這裡，請按「🔄 重新整理」）</td></tr>`;
+    return;
+  }
+
   const rows = getVisibleProgressRows(type);
 
   let html = '';
@@ -2974,7 +3150,7 @@ function renderTable(type) {
       filterSet.size > 0 ? `<button onclick="clearItsrFilter('${type}')" style="font-size:11px;padding:3px 10px;border-radius:5px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-family:var(--font);font-weight:600;margin-left:6px">清除 ITSR 篩選</button>` : '',
       fuzzyQ ? `<button onclick="clearFuzzySearch('${type}')" style="font-size:11px;padding:3px 10px;border-radius:5px;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;cursor:pointer;font-family:var(--font);font-weight:600;margin-left:6px">清除搜尋</button>` : ''
     ].join('');
-    html = `<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--text3);font-size:13px;background:#fafbfc">
+    html = `<tr><td colspan="${totalCols}" style="padding:24px;text-align:center;color:var(--text3);font-size:13px;background:#fafbfc">
       <div style="margin-bottom:6px">📭 沒有符合條件的項目</div>
       <div style="font-size:11px">${hints.join('　')}${clearBtns}</div>
     </td></tr>`;
@@ -2988,140 +3164,78 @@ function renderTable(type) {
   }
 
   rows.forEach((r) => {
-    const pts      = calcTotalPoints(r.systems);
+    const pts      = colOn('totalPoint') ? calcTotalPoints(r.systems) : '';
     const expanded = r._expanded !== false;
     const sysCount = (r.systems||[]).length;
+    const sysInfo  = `<span style="font-size:11px;color:var(--text3);white-space:nowrap">${sysCount}系統</span>
+          ${pts?`<span class="master-point-total">${pts}pt</span>`:''}`;
+    const nameOn   = colOn('name');
 
     // ── 表頭列（收合時只顯示此列） ──
     html += `<tr class="master-row${expanded?' is-expanded':''}" draggable="true" data-row-id="${r.id}" data-row-type="${type}">
       <td style="cursor:default;white-space:nowrap"><span class="drag-handle" title="拖曳排序" style="display:inline-block;vertical-align:middle">⠿</span>${(() => { const on = progressRowHasUnsaved(type, r.id); return `<button class="row-save-btn${on ? ' has-changes' : ''}" onclick="saveProgressMaster('${type}','${r.id}')" ${on ? '' : 'disabled'} title="${on ? '只儲存這一筆（表頭＋所有子系統）' : '這筆沒有未儲存的異動'}">存</button>`; })()}</td>
       <td style="text-align:center">
-        <button class="expand-btn" onclick="toggleMasterRow('${type}','${r.id}')">${expanded?'▼':'▶'}</button>
+        ${sysGroups.length ? `<button class="expand-btn" onclick="toggleMasterRow('${type}','${r.id}')">${expanded?'▼':'▶'}</button>` : ''}
       </td>
-      <td><input class="cell-input" value="${esc(r.mis)}" onchange="updateMasterCell('${type}','${r.id}','mis',this.value)" placeholder="需求單號" style="font-weight:600"></td>
-      <td>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
+      <td>${nameOn
+        ? `<input class="cell-input" value="${esc(r.mis)}" onchange="updateMasterCell('${type}','${r.id}','mis',this.value)" placeholder="需求單號" style="font-weight:600">`
+        : `<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
+          <input class="cell-input" value="${esc(r.mis)}" onchange="updateMasterCell('${type}','${r.id}','mis',this.value)" placeholder="需求單號" style="font-weight:600;flex:1;min-width:100px">
+          ${sysInfo}
+        </div>`}</td>
+      <td class="pc-name">
+        ${nameOn ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
           <input class="cell-input" value="${esc(r.name)}" onchange="updateMasterCell('${type}','${r.id}','name',this.value)" placeholder="需求名稱" style="font-weight:600;flex:1;min-width:120px">
-          <span style="font-size:11px;color:var(--text3);white-space:nowrap">${sysCount}系統</span>
-          ${pts?`<span class="master-point-total">${pts}pt</span>`:''}
-        </div>
+          ${sysInfo}
+        </div>` : ''}
       </td>
-      <td>
-        <select class="itsr-select ${ITSR_CLASS[r.itsr]||''}"
+      <td class="pc-itsr">
+        ${colOn('itsr') ? `<select class="itsr-select ${ITSR_CLASS[r.itsr]||''}"
           onchange="updateMasterCell('${type}','${r.id}','itsr',this.value);this.className='itsr-select '+(ITSR_CLASS[this.value]||'');refreshItsrFilterPanel('${type}')">
           <option value="" ${!r.itsr?'selected':''}>— 請選擇 —</option>
           ${ITSR_OPTS.map(o=>`<option value="${esc(o)}" ${r.itsr===o?'selected':''}>${esc(o)}</option>`).join('')}
           ${r.itsr && !ITSR_OPTS.includes(r.itsr)?`<option value="${esc(r.itsr)}" selected>${esc(r.itsr)}（舊值）</option>`:''}
-        </select>
+        </select>` : ''}
       </td>
-      <td><input type="date" class="cell-date-picker" value="${dateToInputVal(r.integTest||'')}" onchange="updateMasterCell('${type}','${r.id}','integTest',inputValToDate(this.value))" title="預計整合測試" style="width:100%"></td>
-      <td><input type="date" class="cell-date-picker" value="${dateToInputVal(r.golive||'')}" onchange="updateMasterCell('${type}','${r.id}','golive',inputValToDate(this.value))" title="預計上線日期" style="width:100%"></td>
-      <td><input type="date" class="cell-date-picker" value="${dateToInputVal(r.deliveryDate||'')}" onchange="updateMasterCell('${type}','${r.id}','deliveryDate',inputValToDate(this.value))" title="預計交付日期（對客戶）" style="width:100%"></td>
-      <td><textarea class="cell-memo" rows="1" placeholder="可備註說明…" title="備註 Memo（自由輸入）"
-        oninput="autoSizeMemo(this);updateMasterCell('${type}','${r.id}','memo',this.value)" onblur="this.scrollTop=0">${esc(r.memo||'')}</textarea></td>
+      <td class="pc-integTest">${colOn('integTest') ? `<input type="date" class="cell-date-picker" value="${dateToInputVal(r.integTest||'')}" onchange="updateMasterCell('${type}','${r.id}','integTest',inputValToDate(this.value))" title="預計整合測試" style="width:100%">` : ''}</td>
+      <td class="pc-golive">${colOn('golive') ? `<input type="date" class="cell-date-picker" value="${dateToInputVal(r.golive||'')}" onchange="updateMasterCell('${type}','${r.id}','golive',inputValToDate(this.value))" title="預計上線日期" style="width:100%">` : ''}</td>
+      <td class="pc-deliveryDate">${colOn('deliveryDate') ? `<input type="date" class="cell-date-picker" value="${dateToInputVal(r.deliveryDate||'')}" onchange="updateMasterCell('${type}','${r.id}','deliveryDate',inputValToDate(this.value))" title="預計交付日期（對客戶）" style="width:100%">` : ''}</td>
+      <td class="pc-memo">${colOn('memo') ? `<textarea class="cell-memo" rows="1" placeholder="可備註說明…" title="備註 Memo（自由輸入）"
+        oninput="autoSizeMemo(this);updateMasterCell('${type}','${r.id}','memo',this.value)" onblur="this.scrollTop=0">${esc(r.memo||'')}</textarea>` : ''}</td>
       <td><button class="row-del-btn" onclick="deleteMasterRow('${type}','${r.id}')">✕</button></td>
     </tr>`;
 
-    if(!expanded) return;
+    // 收合、或欄位組合沒有任何子系統欄位 → 不顯示子系統
+    if(!expanded || !sysGroups.length) return;
 
     // ── 展開後：系統欄位標題列 ──
+    // 一般情況：每個群組佔一欄，剩下的欄位留白（和原本版面相同）；群組比欄位多時改成同一格橫向排列
+    const headCells = flowMode
+      ? `<td colspan="${nData}" style="padding:0;background:#f8fafc;border-bottom:1px solid var(--border)"><div class="detail-flow">${
+          sysGroups.map(g => `<div class="detail-group" style="width:${g.flowWidth}px;${DETAIL_HEAD_STYLE};border-bottom:none">${detailGroupHead(g)}</div>`).join('')}</div></td>`
+      : sysGroups.map(g => `<td style="${DETAIL_HEAD_STYLE}">${detailGroupHead(g)}</td>`).join('')
+        + `<td style="background:#f8fafc;border-bottom:1px solid var(--border)"></td>`.repeat(nData - sysGroups.length);
     html += `<tr class="detail-header-row" data-master-id="${r.id}">
       <td colspan="2"></td>
-      <td style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;padding:4px 8px;background:#f8fafc;border-bottom:1px solid var(--border)">系統</td>
-      <td style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;padding:4px 8px;background:#f8fafc;border-bottom:1px solid var(--border)">
-        <span style="margin-right:48px">RA 負責人</span><span>RA 預計</span>
-      </td>
-      <td style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;padding:4px 8px;background:#f8fafc;border-bottom:1px solid var(--border)">
-        <span style="margin-right:48px">SA 負責人</span><span>SA 預計</span>
-      </td>
-      <td style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;padding:4px 8px;background:#f8fafc;border-bottom:1px solid var(--border)">
-        <span style="margin-right:48px">PD 負責人</span><span>PD 預計</span>
-      </td>
-      <td style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;padding:4px 8px;background:#f8fafc;border-bottom:1px solid var(--border)">狀態 / Points</td>
-      <td style="background:#f8fafc;border-bottom:1px solid var(--border)"></td>
-      <td style="background:#f8fafc;border-bottom:1px solid var(--border)"></td>
+      ${headCells}
       <td style="background:#f8fafc;border-bottom:1px solid var(--border)"></td>
     </tr>`;
 
     // ── 每個系統一列 ──
     (r.systems||[]).forEach((sys, si) => {
       const colorCls  = getSysColorClass(sys.system);
-      const statusCls = STATUS_CLASS[sys.status]||'';
       const rowBg     = colorCls==='sys-color-wms'  ? 'background:#f0f7ff'
                       : colorCls==='sys-color-laas' ? 'background:#f0fdf8'
                       :                               'background:#fafafa';
+      const bodyCells = flowMode
+        ? `<td colspan="${nData}" style="padding:0;border-right:1px solid var(--border)"><div class="detail-flow">${
+            sysGroups.map(g => `<div class="detail-group" style="width:${g.flowWidth}px">${detailGroupBody(g, type, r, sys)}</div>`).join('')}</div></td>`
+        : sysGroups.map(g => `<td style="padding:5px 8px;border-right:1px solid var(--border)">${detailGroupBody(g, type, r, sys)}</td>`).join('')
+          + `<td style="border-right:1px solid var(--border)"></td>`.repeat(nData - sysGroups.length);
 
       html += `<tr class="detail-sys-row" data-master-id="${r.id}" data-sys-id="${sys.id}" data-row-type="${type}" style="${rowBg}">
         <td colspan="2" style="border-right:none"></td>
-
-        <!-- 系統別 -->
-        <td style="padding:5px 8px;border-right:1px solid var(--border)">
-          <span class="sys-badge ${colorCls==='sys-color-wms'?'sys-wms':colorCls==='sys-color-laas'?'sys-laas':'sys-other'}" style="margin-right:4px">${esc(sys.system)||'?'}</span>
-          <input class="cell-input" value="${esc(sys.system)}"
-            onchange="updateDetailCell('${type}','${r.id}','${sys.id}','system',this.value);rerenderSysBadge(this)"
-            placeholder="系統別" style="font-size:12px;font-weight:600;width:60px;display:none">
-          <button onclick="toggleSysNameEdit(this)" style="font-size:10px;color:var(--text3);background:none;border:none;cursor:pointer;padding:0 2px" title="編輯系統別">✎</button>
-        </td>
-
-        <!-- RA 負責 + 日期 -->
-        <td style="padding:5px 8px;border-right:1px solid var(--border)">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
-            <input class="cell-input" value="${esc(sys.ra||'')}"
-              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','ra',this.value)"
-              placeholder="負責人" style="font-size:12px;width:60px;flex-shrink:0">
-            <input type="date" class="cell-date-picker" value="${dateToInputVal(sys.raDate||'')}"
-              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','raDate',inputValToDate(this.value))"
-              style="border:none;background:transparent;font-family:var(--mono);font-size:12px;color:var(--text2);min-width:100px;flex:1">
-          </div>
-        </td>
-
-        <!-- SA 負責 + 日期 -->
-        <td style="padding:5px 8px;border-right:1px solid var(--border)">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
-            <input class="cell-input" value="${esc(sys.sa||'')}"
-              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','sa',this.value)"
-              placeholder="負責人" style="font-size:12px;width:60px;flex-shrink:0">
-            <input type="date" class="cell-date-picker" value="${dateToInputVal(sys.saDate||'')}"
-              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','saDate',inputValToDate(this.value))"
-              style="border:none;background:transparent;font-family:var(--mono);font-size:12px;color:var(--text2);min-width:100px;flex:1">
-          </div>
-        </td>
-
-        <!-- PD 負責 + 日期 -->
-        <td style="padding:5px 8px;border-right:1px solid var(--border)">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
-            <input class="cell-input" value="${esc(sys.pd||'')}"
-              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','pd',this.value)"
-              placeholder="負責人" style="font-size:12px;width:60px;flex-shrink:0">
-            <input type="date" class="cell-date-picker" value="${dateToInputVal(sys.pdDate||'')}"
-              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','pdDate',inputValToDate(this.value))"
-              style="border:none;background:transparent;font-family:var(--mono);font-size:12px;color:var(--text2);min-width:100px;flex:1">
-          </div>
-        </td>
-
-        <!-- 狀態 + Points -->
-        <td style="padding:5px 8px;border-right:1px solid var(--border)">
-          <div style="display:flex;flex-direction:column;gap:4px">
-            <!-- 狀態下拉（第一行） -->
-            <select class="status-select ${statusCls}" style="flex-shrink:0;width:fit-content"
-              onchange="updateDetailCell('${type}','${r.id}','${sys.id}','status',this.value);this.className='status-select '+(STATUS_CLASS[this.value]||'')">
-              ${STATUS_OPTS.map(s=>`<option value="${s}" ${sys.status===s?'selected':''}>${s||'—'}</option>`).join('')}
-            </select>
-            <!-- Points（第二行） -->
-            <div style="display:flex;align-items:center;gap:3px;flex-wrap:nowrap;white-space:nowrap">
-              ${[['raPoint','RA'],['saPoint','SA'],['pdPoint','PD'],['uatPoint','UAT']].map(([f,lbl])=>`
-                <span style="font-size:9px;color:var(--text3);font-weight:600">${lbl}</span>
-                <input type="number" class="point-input" value="${sys[f]!==''&&sys[f]!=null?sys[f]:''}" step="0.5" min="0" placeholder="—"
-                  onchange="updateDetailCell('${type}','${r.id}','${sys.id}','${f}',this.value?parseFloat(this.value):'')">
-              `).join('')}
-            </div>
-          </div>
-        </td>
-
-        <!-- 預計交付日期 / memo 欄位（master-level，detail 列保留空白） -->
-        <td style="border-right:1px solid var(--border)"></td>
-        <td style="border-right:1px solid var(--border)"></td>
-
+        ${bodyCells}
         <!-- 刪除 -->
         <td style="text-align:center;padding:4px">
           <button class="row-del-btn" style="opacity:1" onclick="deleteDetailRow('${type}','${r.id}','${sys.id}')" title="刪除此系統">✕</button>
@@ -3131,7 +3245,7 @@ function renderTable(type) {
 
     // ── 新增系統按鈕列 ──
     html += `<tr class="detail-add-row" data-master-id="${r.id}">
-      <td colspan="10" style="padding:5px 10px 8px 48px;background:#fafcff;border-bottom:2px solid var(--border)">
+      <td colspan="${totalCols}" style="padding:5px 10px 8px 48px;background:#fafcff;border-bottom:2px solid var(--border)">
         <button class="add-detail-btn" onclick="addDetailRow('${type}','${r.id}')">＋ 新增系統</button>
       </td>
     </tr>`;
@@ -3269,7 +3383,7 @@ document.addEventListener('click', function(e){
 });
 
 function toggleSysNameEdit(btn) {
-  const td    = btn.closest('td');
+  const td    = btn.closest('.detail-group, td');
   const badge = td.querySelector('.sys-badge');
   const input = td.querySelector('input.cell-input');
   if(!badge||!input) return;
@@ -3286,7 +3400,7 @@ function toggleSysNameEdit(btn) {
 }
 
 function rerenderSysBadge(input) {
-  const td    = input.closest('td');
+  const td    = input.closest('.detail-group, td');
   const badge = td.querySelector('.sys-badge');
   if(!badge) return;
   const colorCls = getSysColorClass(input.value);
@@ -3316,10 +3430,22 @@ function syncSectionToggleBtn(type) {
   if(!btn) return;
   const items = (progressData[type]||[]).map(upgradeProgressItem);
   const allExpanded = items.length > 0 && items.every(r => r._expanded !== false);
-  btn.textContent  = allExpanded ? '▲ 全部閉合' : '▼ 全部展開';
-  btn.style.background    = allExpanded ? '#f0fdf4' : '#eff6ff';
-  btn.style.borderColor   = allExpanded ? '#86efac' : '#93c5fd';
-  btn.style.color         = allExpanded ? '#15803d' : '#1d4ed8';
+  // 2026-11-27 改版：外觀改由 CSS 控制，這裡只換圖示與文字
+  btn.innerHTML = (allExpanded
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>')
+    + `<span>${allExpanded ? '全部閉合' : '全部展開'}</span>`;
+}
+
+// 區段標題旁的筆數：有篩選／搜尋時顯示「顯示 X / 共 Y 項」
+function syncSectionCount(type) {
+  const el = document.getElementById('section-count-' + type);
+  if(!el) return;
+  if(loadedBoard !== progressBoard) { el.textContent = ''; return; }
+  const total = (progressData[type] || []).length;
+  const shown = getVisibleProgressRows(type).length;
+  el.textContent = (shown === total) ? `${total} 項` : `顯示 ${shown} / 共 ${total} 項`;
+  el.classList.toggle('is-filtered', shown !== total);
 }
 
 function toggleMasterRow(type, masterId) {
@@ -3480,7 +3606,6 @@ function initMasterDrag(type) {
 ══════════════════════════════════════ */
 const XLSX_LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 const XLSX_LIB_SRI = 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==';
-const STORAGE_KEY_EXPORT_COLS = 'bbp_export_cols_v1';
 const EXPORT_TYPE_LABEL = { opt: '優化項目', req: '需求項目' };
 
 function exportFmtDate(v) {
@@ -3522,100 +3647,263 @@ const EXPORT_COLS = [
   {key:'uatPoint',     label:'UAT Point',    level:'sys',    width:9,  get:(m,s)=>exportNum(s.uatPoint)}
 ];
 
-let exportType = 'opt';
-let exportSelected = (function(){
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_EXPORT_COLS);
-    if(raw) {
-      const keys = JSON.parse(raw).filter(k => EXPORT_COLS.some(c => c.key === k));
-      if(keys.length) return new Set(keys);
-    }
-  } catch(e) {}
-  return new Set(EXPORT_COLS.map(c => c.key));
-})();
-function saveExportCols() {
-  try { localStorage.setItem(STORAGE_KEY_EXPORT_COLS, JSON.stringify(Array.from(exportSelected))); } catch(e) {}
+/* ══════════════════════════════════════
+   BBP 進度 — 欄位組合（畫面要顯示哪些欄位；匯出 Excel 只匯出畫面上的欄位）
+   - 組合存在 Google Sheets「BBP欄位組合」分頁，大家共用；隨 loadProgress 一起帶回來
+   - 開頁面先套用「全站預設」那一組；沒有預設時顯示全部欄位
+   - 需求單號固定顯示；IED 看板不受影響（永遠顯示全部）
+══════════════════════════════════════ */
+const COLVIEW_ALL    = '__all__';
+const COLVIEW_CUSTOM = '__custom__';
+// 表格上真的佔一欄的需求欄位（th／td 都帶 pc-xxx）；需求點數合計是需求名稱旁的標籤，不佔欄
+const COLVIEW_TABLE_COLS = ['name','itsr','integTest','golive','deliveryDate','memo'];
+// 子系統欄位群組：一個群組在畫面上是一格；flowWidth＝改成同一格橫向排列時的寬度
+const COLVIEW_SYS_GROUPS = [
+  {id:'system', keys:['system'],                                          flowWidth:140},
+  {id:'ra',     keys:['ra','raDate'],                                     flowWidth:210},
+  {id:'sa',     keys:['sa','saDate'],                                     flowWidth:210},
+  {id:'pd',     keys:['pd','pdDate'],                                     flowWidth:210},
+  {id:'status', keys:['status','raPoint','saPoint','pdPoint','uatPoint'], flowWidth:270}
+];
+// 表頭各欄位置與預設寬度（和 CSS .master-detail-table th:nth-child(n) 的寬度一致）
+const COL_TH_INDEX   = {mis:2, name:3, itsr:4, integTest:5, golive:6, deliveryDate:7, memo:8};
+const COL_DEFAULT_W  = {mis:180, name:280, itsr:200, integTest:200, golive:200, deliveryDate:180, memo:240};
+const COL_FIXED_W    = 64 + 32 + 28; // 拖曳/存、展開、刪除
+let colViews = [];                 // Sheets 上的組合：[{name, cols:[欄位代碼], isDefault, updatedAt}]
+let colViewCurrent = COLVIEW_ALL;  // 目前套用：COLVIEW_ALL／組合名稱／COLVIEW_CUSTOM（只套用到畫面、沒存）
+let colVisible = null;             // null＝全部顯示；Set＝只顯示這些欄位代碼
+let colViewReady = false;          // 是否已經從 Sheets 拿到組合（拿到之前 BBP 表格不顯示資料，避免敏感欄位先閃出來）
+let colViewInited = false;         // 本次開網頁是否已經套用過全站預設
+let colViewDraft = new Set();      // 設定視窗裡正在勾選的欄位
+let isBusyColView = false;
+let isBusyExport = false;
+try { localStorage.removeItem('bbp_export_cols_v1'); } catch(e) {} // 舊版匯出勾選紀錄，已改成照畫面欄位匯出
+
+function colOn(key) {
+  if(progressBoard !== 'bbp' || !colVisible) return true;
+  return key === 'mis' || colVisible.has(key);
+}
+// 只留認得的欄位代碼，順序照 EXPORT_COLS；需求單號一定在
+function validColKeys(cols) {
+  const set = new Set(cols || []);
+  set.add('mis');
+  return EXPORT_COLS.filter(c => set.has(c.key)).map(c => c.key);
+}
+function findColView(name) { return colViews.find(v => v.name === name) || null; }
+function defaultColView() { return colViews.find(v => v.isDefault) || null; }
+
+function setColViewList(list) {
+  if(!Array.isArray(list)) return;
+  colViews = list.filter(v => v && typeof v.name === 'string' && v.name.trim())
+    .map(v => ({ name: v.name.trim(), cols: validColKeys(v.cols), isDefault: !!v.isDefault, updatedAt: v.updatedAt || '' }));
+}
+function applyColViewState(name, cols) {
+  colViewCurrent = name;
+  colVisible = (name === COLVIEW_ALL) ? null : new Set(validColKeys(cols));
+}
+function applyDefaultColView() {
+  const def = defaultColView();
+  if(def) applyColViewState(def.name, def.cols); else applyColViewState(COLVIEW_ALL);
+}
+function setColView(name, cols) {
+  applyColViewState(name, cols);
+  syncColViewSelect();
+  renderProgress();
 }
 
+// loadProgress（BBP）回來時呼叫；result.views 不存在＝GAS 還是舊版，當作沒有任何組合
+function receiveColViews(result) {
+  setColViewList(result && result.views);
+  if(!colViewInited) {
+    colViewInited = true;
+    applyDefaultColView();
+  } else if(colViewCurrent !== COLVIEW_ALL && colViewCurrent !== COLVIEW_CUSTOM) {
+    const cur = findColView(colViewCurrent);   // 別人可能改過或刪掉了目前這組
+    if(cur) applyColViewState(cur.name, cur.cols); else applyDefaultColView();
+  }
+  colViewReady = true;
+  syncColViewSelect();
+}
+
+function colViewOptionsHtml(includeCustom) {
+  const def = defaultColView();
+  let h = `<option value="${COLVIEW_ALL}">全部欄位${def ? '' : '（全站預設）'}</option>`;
+  colViews.forEach(v => { h += `<option value="${esc(v.name)}">${esc(v.name)}${v.isDefault ? '（全站預設）' : ''}</option>`; });
+  if(includeCustom) h += `<option value="${COLVIEW_CUSTOM}">（自訂，未儲存）</option>`;
+  return h;
+}
+function syncColViewSelect() {
+  const sel = document.getElementById('colview-select');
+  if(!sel) return;
+  sel.innerHTML = colViewOptionsHtml(colViewCurrent === COLVIEW_CUSTOM);
+  sel.value = colViewCurrent;
+  sel.classList.toggle('is-custom', colViewCurrent === COLVIEW_CUSTOM);
+}
+function onColViewSelect(value) {
+  if(value === COLVIEW_CUSTOM) return;
+  if(value === COLVIEW_ALL) { setColView(COLVIEW_ALL); return; }
+  const v = findColView(value);
+  if(v) setColView(v.name, v.cols); else syncColViewSelect();
+}
+
+// 只在 BBP 看板顯示的按鈕（匯出 Excel、欄位組合）
 function syncProgressExportBtns() {
-  document.querySelectorAll('.progress-export-btn').forEach(b => {
+  document.querySelectorAll('.progress-bbp-only').forEach(b => {
     b.style.display = (progressBoard === 'bbp') ? '' : 'none';
   });
+  syncColViewSelect();
 }
 
-function openExportModal(type) {
+/* ── 設定視窗 ── */
+function openColViewModal() {
   if(progressBoard !== 'bbp') return;
-  exportType = type;
-  document.getElementById('export-modal-title').textContent = `📥 匯出 Excel — ${EXPORT_TYPE_LABEL[type]}`;
-  renderExportColList();
-  openModal('export-modal');
+  if(!colViewReady) { showToast('欄位組合還在載入，請稍候再按', 'error'); return; }
+  const from = document.getElementById('colview-edit-from');
+  from.innerHTML = colViewOptionsHtml(colViewCurrent === COLVIEW_CUSTOM);
+  from.value = colViewCurrent;
+  colViewDraft = new Set(EXPORT_COLS.filter(c => colOn(c.key)).map(c => c.key));
+  const cur = findColView(colViewCurrent);
+  document.getElementById('colview-name').value = cur ? cur.name : '';
+  document.getElementById('colview-default').checked = cur ? cur.isDefault : false;
+  renderColViewColList();
+  openModal('colview-modal');
 }
-
-function renderExportColList() {
-  const groups = [
-    {level:'master', title:'需求欄位'},
-    {level:'sys',    title:'子系統欄位'}
-  ];
-  document.getElementById('export-col-list').innerHTML = groups.map(g => `
+function onColViewEditFrom(value) {
+  const v = findColView(value);
+  if(value === COLVIEW_ALL) colViewDraft = new Set(EXPORT_COLS.map(c => c.key));
+  else if(v)                colViewDraft = new Set(v.cols);
+  else                      colViewDraft = new Set(EXPORT_COLS.filter(c => colOn(c.key)).map(c => c.key)); // 自訂＝目前畫面
+  colViewDraft.add('mis');
+  document.getElementById('colview-name').value = v ? v.name : '';
+  document.getElementById('colview-default').checked = v ? v.isDefault : false;
+  renderColViewColList();
+}
+function renderColViewColList() {
+  const groups = [{level:'master', title:'需求欄位'}, {level:'sys', title:'子系統欄位（展開後顯示）'}];
+  document.getElementById('colview-col-list').innerHTML = groups.map(g => `
     <div class="export-col-group">
       <div class="export-col-group-head">
         <span class="export-col-group-title">${g.title}</span>
         <span style="display:flex;gap:4px">
-          <button class="itsr-filter-action-btn" onclick="setExportColGroup('${g.level}',true)">全選</button>
-          <button class="itsr-filter-action-btn" onclick="setExportColGroup('${g.level}',false)">清除</button>
+          <button class="itsr-filter-action-btn" onclick="setColViewDraftGroup('${g.level}',true)">全選</button>
+          <button class="itsr-filter-action-btn" onclick="setColViewDraftGroup('${g.level}',false)">清除</button>
         </span>
       </div>
       <div class="export-col-grid">
-        ${EXPORT_COLS.filter(c => c.level === g.level).map(c => `
+        ${EXPORT_COLS.filter(c => c.level === g.level).map(c => c.key === 'mis' ? `
+          <label class="itsr-filter-item" title="需求單號固定顯示">
+            <input type="checkbox" checked disabled>
+            <span>${esc(c.label)}（固定）</span>
+          </label>` : `
           <label class="itsr-filter-item">
-            <input type="checkbox" ${exportSelected.has(c.key) ? 'checked' : ''} onchange="onExportColChange('${c.key}',this.checked)">
+            <input type="checkbox" ${colViewDraft.has(c.key) ? 'checked' : ''} onchange="onColViewDraftChange('${c.key}',this.checked)">
             <span>${esc(c.label)}</span>
           </label>`).join('')}
       </div>
     </div>`).join('');
-  updateExportSummary();
+  updateColViewSummary();
 }
-
-function onExportColChange(key, checked) {
-  if(checked) exportSelected.add(key); else exportSelected.delete(key);
-  saveExportCols();
-  updateExportSummary();
+function onColViewDraftChange(key, checked) {
+  if(checked) colViewDraft.add(key); else colViewDraft.delete(key);
+  updateColViewSummary();
 }
-
-function setExportColGroup(level, checked) {
-  EXPORT_COLS.filter(c => c.level === level).forEach(c => {
-    if(checked) exportSelected.add(c.key); else exportSelected.delete(c.key);
+function setColViewDraftGroup(level, checked) {
+  EXPORT_COLS.filter(c => c.level === level && c.key !== 'mis').forEach(c => {
+    if(checked) colViewDraft.add(c.key); else colViewDraft.delete(c.key);
   });
-  saveExportCols();
-  renderExportColList();
+  renderColViewColList();
 }
-
-function updateExportSummary() {
-  const el  = document.getElementById('export-summary');
-  const btn = document.getElementById('export-confirm-btn');
-  const cols = EXPORT_COLS.filter(c => exportSelected.has(c.key));
-  const masters = getVisibleProgressRows(exportType);
-  const sysMode = cols.some(c => c.level === 'sys');
-  const rowCount = sysMode
-    ? masters.reduce((n, m) => n + Math.max(1, (m.systems || []).length), 0)
-    : masters.length;
-  const hints = [];
-  const filterSet = itsrFilter[exportType] || new Set();
-  if(filterSet.size > 0) hints.push(`ITSR 篩選 ${filterSet.size} 項`);
-  if(fuzzySearchState[exportType]) hints.push(`搜尋「${esc(fuzzySearchState[exportType])}」`);
-  if(!cols.length) {
-    el.innerHTML = '⚠️ 請至少勾選一個欄位';
-  } else if(!masters.length) {
-    el.innerHTML = '⚠️ 目前畫面沒有可匯出的項目' + (hints.length ? `（已套用：${hints.join('、')}）` : '');
-  } else {
-    el.innerHTML = `將匯出 <strong>${masters.length}</strong> 個需求 → Excel <strong>${rowCount}</strong> 列（${sysMode ? '每個子系統一列' : '每個需求一列'}）、${cols.length} 個欄位`
-      + (hints.length ? `<br>已套用：${hints.join('、')}` : '<br>未套用篩選（全部項目）');
+// 前端先擋一次，規則和 GAS cleanColumnViewName 相同
+function checkColViewName(name) {
+  if(!name) return '請輸入組合名稱';
+  if(name.length > 30) return '組合名稱最多 30 個字';
+  if(name === '全部欄位') return '「全部欄位」是內建名稱，請換一個名稱';
+  if(/^[=+\-@]/.test(name) || name.indexOf('__') === 0) return '組合名稱不能用 = + - @ 或 __ 開頭';
+  if(name.indexOf(',') >= 0) return '組合名稱不能有逗號';
+  return '';
+}
+function updateColViewSummary() {
+  const keys = validColKeys(Array.from(colViewDraft));
+  const nMaster = EXPORT_COLS.filter(c => c.level === 'master' && keys.includes(c.key)).length;
+  const nSys    = EXPORT_COLS.filter(c => c.level === 'sys'    && keys.includes(c.key)).length;
+  const name  = document.getElementById('colview-name').value.trim();
+  const exist = findColView(name);
+  const isDef = document.getElementById('colview-default').checked;
+  const lines = [`畫面會顯示需求欄位 <strong>${nMaster}</strong> 個、子系統欄位 <strong>${nSys}</strong> 個`
+    + (nSys ? '' : '（展開後不會顯示子系統）')];
+  if(name) {
+    const err = checkColViewName(name);
+    if(err) lines.push('⚠️ ' + esc(err));
+    else lines.push(exist ? `按「儲存」會<strong>覆蓋</strong>組合「${esc(name)}」` : `按「儲存」會新增組合「${esc(name)}」`);
   }
-  btn.disabled = isBusyExport || !cols.length || !masters.length;
+  if(exist && exist.isDefault && !isDef) lines.push('⚠️ 取消勾選全站預設後，大家開頁面會改成顯示全部欄位');
+  document.getElementById('colview-summary').innerHTML = lines.join('<br>');
+  const delBtn = document.getElementById('colview-del-btn');
+  delBtn.disabled = isBusyColView || !exist;
+  delBtn.style.visibility = exist ? 'visible' : 'hidden';
+  document.getElementById('colview-save-btn').disabled = isBusyColView;
+  document.getElementById('colview-apply-btn').disabled = isBusyColView;
+}
+function applyColViewFromModal() {
+  const keys = validColKeys(Array.from(colViewDraft));
+  if(keys.length === EXPORT_COLS.length) setColView(COLVIEW_ALL);
+  else setColView(COLVIEW_CUSTOM, keys);
+  closeModal('colview-modal');
+  showToast('已套用到畫面（沒有存成組合）', 'success');
+}
+async function saveColViewFromModal() {
+  if(isBusyColView) return;
+  const name = document.getElementById('colview-name').value.trim();
+  const err = checkColViewName(name);
+  if(err) { showToast(err, 'error'); document.getElementById('colview-name').focus(); return; }
+  const cols = validColKeys(Array.from(colViewDraft));
+  const isDefault = document.getElementById('colview-default').checked;
+  const exist = findColView(name);
+  if(exist && !confirm(`組合「${name}」已存在，要用目前的勾選覆蓋嗎？`)) return;
+  const btn = document.getElementById('colview-save-btn');
+  isBusyColView = true;
+  btn.textContent = '⏳ 儲存中...';
+  updateColViewSummary();
+  try {
+    const res = await callGAS({ action: 'saveColumnView', data: JSON.stringify({ name, cols, isDefault }) });
+    if(!res || !res.ok) throw new Error((res && res.message) || '儲存失敗');
+    setColViewList(res.views);
+    const saved = findColView(name);
+    setColView(name, saved ? saved.cols : cols);
+    closeModal('colview-modal');
+    showToast(`✅ 已儲存欄位組合「${name}」${isDefault ? '（全站預設）' : ''}`, 'success');
+  } catch(e) {
+    showToast('❌ 儲存欄位組合失敗：' + e.message, 'error');
+  }
+  isBusyColView = false;
+  btn.textContent = '💾 儲存組合並套用';
+  updateColViewSummary();
+}
+async function deleteColView() {
+  if(isBusyColView) return;
+  const name = document.getElementById('colview-name').value.trim();
+  const v = findColView(name);
+  if(!v) return;
+  if(!confirm(`確定要刪除欄位組合「${name}」嗎？` + (v.isDefault ? '\n這組是全站預設，刪除後大家開頁面會顯示全部欄位。' : ''))) return;
+  isBusyColView = true;
+  updateColViewSummary();
+  try {
+    const res = await callGAS({ action: 'deleteColumnView', data: JSON.stringify({ name }) });
+    if(!res || !res.ok) throw new Error((res && res.message) || '刪除失敗');
+    setColViewList(res.views);
+    if(colViewCurrent === name) { applyDefaultColView(); renderProgress(); }
+    syncColViewSelect();
+    closeModal('colview-modal');
+    showToast(`🗑 已刪除欄位組合「${name}」`, 'success');
+  } catch(e) {
+    showToast('❌ 刪除欄位組合失敗：' + e.message, 'error');
+  }
+  isBusyColView = false;
+  updateColViewSummary();
 }
 
+/* ── 匯出 Excel：照目前畫面（ITSR 篩選、搜尋、欄位組合），含尚未儲存至 Sheets 的修改 ── */
 let xlsxLibPromise = null;
-let isBusyExport = false; // 匯出中（避免關掉再開視窗時按鈕被重新啟用、重複下載）
 function loadXlsxLib() {
   if(window.XLSX) return Promise.resolve(window.XLSX);
   if(!xlsxLibPromise) {
@@ -3636,18 +3924,18 @@ function loadXlsxLib() {
   return xlsxLibPromise;
 }
 
-async function confirmExportExcel() {
-  const btn = document.getElementById('export-confirm-btn');
-  if(isBusyExport || btn.disabled) return;
-  const type = exportType;
-  const cols = EXPORT_COLS.filter(c => exportSelected.has(c.key));
+async function exportProgressExcel(type) {
+  if(progressBoard !== 'bbp' || isBusyExport) return;
+  if(!colViewReady) { showToast('資料還在載入，請稍候再匯出', 'error'); return; }
+  const cols = EXPORT_COLS.filter(c => colOn(c.key));
   const masters = getVisibleProgressRows(type);
-  if(!cols.length)    { showToast('請至少勾選一個欄位', 'error'); return; }
   if(!masters.length) { showToast('目前畫面沒有可匯出的項目', 'error'); return; }
 
   isBusyExport = true;
-  btn.disabled = true;
-  btn.textContent = '⏳ 產生中...';
+  const btn = document.getElementById('export-btn-' + type);
+  const origHTML = btn ? btn.innerHTML : '';
+  document.querySelectorAll('.progress-export-btn').forEach(b => { b.disabled = true; });
+  if(btn) btn.textContent = '⏳ 產生中...';
   try {
     const XLSX = await loadXlsxLib();
     const sysMode = cols.some(c => c.level === 'sys');
@@ -3664,14 +3952,13 @@ async function confirmExportExcel() {
     const d = new Date();
     const ymd = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
     XLSX.writeFile(wb, `BBP進度_${EXPORT_TYPE_LABEL[type]}_${ymd}.xlsx`);
-    closeModal('export-modal');
-    showToast(`✅ 已匯出 ${EXPORT_TYPE_LABEL[type]} ${aoa.length - 1} 列`, 'success');
+    showToast(`✅ 已匯出 ${EXPORT_TYPE_LABEL[type]} ${aoa.length - 1} 列、${cols.length} 個欄位`, 'success');
   } catch(e) {
     showToast('❌ 匯出失敗：' + e.message, 'error');
   }
   isBusyExport = false;
-  btn.textContent = '📥 下載 Excel';
-  updateExportSummary(); // 依目前勾選與資料重新決定下載鈕能不能按
+  if(btn) btn.innerHTML = origHTML;
+  document.querySelectorAll('.progress-export-btn').forEach(b => { b.disabled = false; });
 }
 
 /* ══════════════════════════════════════
@@ -4465,10 +4752,15 @@ async function loadProgressFromSheets() {
   const origHTML = btn ? btn.innerHTML : '';
   if(btn) { btn.textContent = '⏳ 載入中...'; btn.disabled = true; }
   showLoading('從 Google Sheets 載入資料中...', 'progress-status-bar');
+  const reqBoard = progressBoard;
   try {
     const result = await callGAS({ action: 'loadProgress', board: progressBoard });
     if(result && result.ok && result.data) {
       loadedBoard = progressBoard;
+      if(reqBoard === 'bbp') {
+        receiveColViews(result); // 欄位組合和進度資料一起回來，先套用再畫表格
+        if(result.viewsError) showToast(`⚠️ 欄位組合讀取失敗（${colViewCurrent === COLVIEW_ALL ? '目前顯示全部欄位' : '沿用目前的組合'}）：` + result.viewsError, 'error');
+      }
       // Re-assemble flat rows → master-detail
       const rawData = result.data;
       const assembled = { opt:[], req:[] };
@@ -4528,6 +4820,8 @@ async function loadProgressFromSheets() {
   }
   if(btn) { btn.innerHTML = origHTML; btn.disabled = false; }
   isBusyProgress = false;
+  // 載入失敗時資料已清空，不會有要隱藏的欄位露出；解除「載入中」讓表格顯示原本的空狀態
+  if(reqBoard === 'bbp' && !colViewReady) { colViewReady = true; renderProgress(); }
 }
 
 /* ══════════════════════════════════════
@@ -4611,7 +4905,7 @@ document.addEventListener('keydown',e=>{
     doLogin(); return;
   }
   if(e.key==='Escape'){
-    ['parse-modal','add-theme-modal','add-doc-modal','paste-doc-modal','export-modal'].forEach(id=>{
+    ['parse-modal','add-theme-modal','add-doc-modal','paste-doc-modal','colview-modal'].forEach(id=>{
       if(document.getElementById(id).classList.contains('show')) closeModal(id);
     });
     cancelAdd();
