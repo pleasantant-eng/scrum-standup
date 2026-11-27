@@ -981,7 +981,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
       <div class="spacer"></div>
       <button class="btn" onclick="showAddRow()">＋ 新增成員</button>
       <button class="btn btn-green" onclick="loadData()">🔄 重新整理</button>
-      <button class="btn" onclick="copyYesterdayToday()" title="將昨天日期的【今天】欄位，複製到今天日期的【昨天】欄位" style="background:#f0fdf4;border-color:#86efac;color:#15803d;font-weight:600">📋 複製昨天內容</button>
+      <button class="btn" onclick="copyYesterdayToday()" title="將上一個工作日（週一取上週五）的【今天】欄位，複製到所選日期的【昨天】欄位" style="background:#f0fdf4;border-color:#86efac;color:#15803d;font-weight:600">📋 複製上一個工作日內容</button>
       <button class="btn btn-accent" onclick="saveData()">↑ 儲存至 Sheets</button>
       <button class="btn" onclick="generateText()">文字輸出</button>
       <button class="btn btn-parse" onclick="showParseModal()">📥 貼上解析</button>
@@ -1253,7 +1253,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
     <div class="modal-body">
       <div style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:12px">
         開啟後自動帶入今天的範例模板，填入工作內容後點「解析並填入」即可。<br>
-        支援格式：<code>- [1] **Arina**</code> 或 <code>- [1] Arina</code>
+        支援格式：<code>- [1] **Evonne**</code> 或 <code>- [1] Evonne</code>
       </div>
       <textarea class="parse-modal-textarea" id="parse-input" placeholder="開啟後會自動帶入今天的範例模板..."></textarea>
     </div>
@@ -1477,7 +1477,7 @@ const MEMBER_COLORS = [
   {bg:'#ede9fe',fg:'#6d28d9'},{bg:'#ccfbf1',fg:'#0f766e'},
 ];
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzLne5M4ZUb005wlQGSmgg07anUb6iddcKTypwWWDazfwZpdODdpSPJV_Es5x70ZJGM/exec';
-const DEFAULT_NAMES = ['Arina','Jake','Terry','Ryan','Nick H','Nick L'];
+const DEFAULT_NAMES = ['Evonne','Jake','Terry','Ryan','Nick H','Nick L']; // 依 Teams「BBP立會」報告順序（2026-11-27）
 const API_TIMEOUT_MS = 15000;
 const STORAGE_KEY_THEMES  = 'wms_themes';
 const STORAGE_KEY_DOCS    = 'wms_bbp_docs';
@@ -1976,7 +1976,8 @@ async function loadData() {
       setStatus('ok',`已載入 ${members.length} 位成員（${getDateLabel()}）`);
       showToast(`✅ 已載入 ${members.length} 位成員`,'success');
     } else if(result.ok){
-      members.forEach(m=>{m.yesterday='';m.today='';}); renderMembers(); hideLoading();
+      // 當天沒紀錄 → 回到目前報告名單（避免沿用前一個查詢日期的舊成員，例如已離職人員）
+      members=DEFAULT_NAMES.map(n=>({id:nid++,name:n,yesterday:'',today:''})); renderMembers(); hideLoading();
       setStatus('ok',`${getDateLabel()} 尚無紀錄`);
       showToast(`📭 ${getDateLabel()} 尚無紀錄`,'error');
     } else { throw new Error(result.message||'未知錯誤'); }
@@ -1986,12 +1987,12 @@ async function loadData() {
 async function copyYesterdayToday() {
   if(isBusy) return;
 
-  // 算出昨天日期
+  // 算出上一個工作日：往前一天，遇到週六、週日再往前（週一 → 上週五）
   const todayVal = getDate();
   if(!todayVal) { showToast('請先選擇日期','error'); return; }
   const todayDate = new Date(todayVal + 'T12:00:00');
   const yestDate = new Date(todayDate);
-  yestDate.setDate(yestDate.getDate() - 1);
+  do { yestDate.setDate(yestDate.getDate() - 1); } while(yestDate.getDay() === 0 || yestDate.getDay() === 6);
   const yestVal = `${yestDate.getFullYear()}-${String(yestDate.getMonth()+1).padStart(2,'0')}-${String(yestDate.getDate()).padStart(2,'0')}`;
   const yestLabel = `${yestDate.getMonth()+1}/${yestDate.getDate()} ${WD[yestDate.getDay()]}`;
 
@@ -2045,8 +2046,8 @@ async function copyYesterdayToday() {
     const saveResult = await callGAS({ action: 'save', date: getDate(), data: JSON.stringify(payload) });
 
     if(saveResult.ok) {
-      setStatus('ok', `已複製 ${matched} 位成員的昨天內容並自動儲存（來源：${yestLabel}）`);
-      showToast(`✅ 已複製 ${matched} 位成員的昨天內容並自動儲存`, 'success');
+      setStatus('ok', `已複製 ${matched} 位成員的上一個工作日內容並自動儲存（來源：${yestLabel}）`);
+      showToast(`✅ 已複製 ${matched} 位成員的上一個工作日內容（${yestLabel}）並自動儲存`, 'success');
     } else {
       // 存檔失敗不影響畫面，只提示
       setStatus('ok', `已複製 ${matched} 位成員（自動儲存失敗，請手動儲存）`);
@@ -2095,7 +2096,7 @@ function fallbackCopy(text,cb) {
 }
 function getTemplateText() {
   const now=new Date(); const m=now.getMonth()+1,d=now.getDate(),wd=WD[now.getDay()];
-  return `${m}/${d} ${wd}\n- [1] **Arina**\n昨天:\n今天:\n---\n- [2] **Jake**\n昨天:\n今天:\n---\n- [3] **Terry**\n昨天:\n今天:\n---\n- [4] Ryan\n昨天:\n今天:\n---\n- [5] Nick H\n昨天:\n今天:\n---\n- [6] **Nick L**\n昨天:\n今天:`;
+  return `${m}/${d} ${wd}\n- [1] **Evonne**\n昨天:\n今天:\n---\n- [2] **Jake**\n昨天:\n今天:\n---\n- [3] **Terry**\n昨天:\n今天:\n---\n- [4] Ryan\n昨天:\n今天:\n---\n- [5] Nick H\n昨天:\n今天:\n---\n- [6] **Nick L**\n昨天:\n今天:`;
 }
 function showParseModal() {
   openModal('parse-modal');
