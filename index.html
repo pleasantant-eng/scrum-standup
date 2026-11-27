@@ -632,9 +632,11 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
 .cell-memo{
   width:100%;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;
   padding:5px 8px;font-family:var(--font);font-size:12px;color:#78350f;
-  resize:none;line-height:1.5;min-height:30px;max-height:80px;overflow-y:auto;
+  resize:none;line-height:1.5;min-height:30px;max-height:66px;overflow-y:auto;
   transition:all 0.15s;
 }
+/* 平常依內容 1~3 行（66px＝3 行×18px＋上下 padding 10＋邊框 2）；點進去編輯固定 4 行（84px），超過可捲動，離開後恢復 */
+.cell-memo:focus{min-height:84px;max-height:84px}
 .cell-memo::placeholder{color:#fbbf24;font-style:italic}
 .cell-memo:hover{border-color:#fcd34d;background:#fef9c3}
 .cell-memo:focus{outline:none;border-color:#f59e0b;background:#fff;box-shadow:0 0 0 3px rgba(245,158,11,0.12);color:var(--text)}
@@ -849,6 +851,18 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
   color:#fef2f2;font-weight:700;font-size:12px;
   display:flex;align-items:center;gap:6px;
 }
+/* ── Scrum：讀取／儲存中（不蓋全頁，只把成員區變淡並暫停操作；inert 不支援的舊瀏覽器靠 pointer-events 擋滑鼠） ── */
+#page-scrum .container.scrum-locked{pointer-events:none}
+#page-scrum .container.scrum-locked #members,#page-scrum .container.scrum-locked .toolbar{opacity:.55;transition:opacity .15s}
+
+/* ── BBP 進度：匯出 Excel ── */
+.export-modal{max-width:560px}
+.export-col-group{margin-bottom:12px}
+.export-col-group-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.export-col-group-title{font-size:12px;font-weight:700;color:var(--text2)}
+.export-col-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px}
+.export-summary{font-size:12px;color:var(--text2);line-height:1.7;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:8px 12px}
+@media (max-width:520px){.export-col-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1086,6 +1100,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
             <div class="itsr-filter-panel" id="itsr-filter-panel-opt"></div>
           </div>
           <button class="btn btn-sm" onclick="addProgressRow(&#39;opt&#39;)">＋ 新增主項目</button>
+          <button class="btn btn-sm progress-export-btn" onclick="openExportModal(&#39;opt&#39;)" title="依目前 ITSR 篩選與搜尋結果匯出 Excel" style="background:#f0fdf4;border-color:#86efac;color:#15803d;font-weight:600">📥 匯出 Excel</button>
         </div>
       </div>
       <div class="progress-table-wrap">
@@ -1137,6 +1152,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
             <div class="itsr-filter-panel" id="itsr-filter-panel-req"></div>
           </div>
           <button class="btn btn-sm" onclick="addProgressRow(&#39;req&#39;)">＋ 新增主項目</button>
+          <button class="btn btn-sm progress-export-btn" onclick="openExportModal(&#39;req&#39;)" title="依目前 ITSR 篩選與搜尋結果匯出 Excel" style="background:#f0fdf4;border-color:#86efac;color:#15803d;font-weight:600">📥 匯出 Excel</button>
         </div>
       </div>
       <div class="progress-table-wrap">
@@ -1382,6 +1398,28 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
     <div class="modal-foot">
       <button class="btn" onclick="closeModal(&#39;add-doc-modal&#39;)">取消</button>
       <button class="btn btn-accent" onclick="confirmAddDoc()">✅ 新增文件</button>
+    </div>
+  </div>
+</div>
+
+<!-- BBP 進度：匯出 Excel Modal -->
+<div class="modal-overlay" id="export-modal" onclick="handleModalClick(event,&#39;export-modal&#39;)">
+  <div class="modal export-modal">
+    <div class="modal-head">
+      <span class="modal-title" id="export-modal-title">📥 匯出 Excel</span>
+      <button class="btn-del" onclick="closeModal(&#39;export-modal&#39;)">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="paste-tip">
+        匯出範圍＝目前畫面（套用 ITSR 篩選與搜尋），包含尚未儲存至 Sheets 的修改。<br>
+        只勾「需求」欄位 → 每個需求一列；有勾「子系統」欄位 → 每個子系統一列，需求欄位每列重複。
+      </div>
+      <div id="export-col-list"></div>
+      <div class="export-summary" id="export-summary"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal(&#39;export-modal&#39;)">取消</button>
+      <button class="btn btn-accent" id="export-confirm-btn" onclick="confirmExportExcel()">📥 下載 Excel</button>
     </div>
   </div>
 </div>
@@ -1665,6 +1703,7 @@ function initBbp() {
 function initProgress() {
   const title = document.getElementById('progress-title');
   if(title) title.textContent = (progressBoard === 'ied') ? '🚀 IED 進度追蹤' : '📈 BBP 進度追蹤';
+  syncProgressExportBtns(); // 匯出 Excel 只在 BBP 看板顯示
   if(loadedBoard !== progressBoard) {
     // ★ 清空畫面前先交給 loadProgressFromSheets 自己判斷：如果目前還有尚未存檔的
     // 異動，會先跳出確認，不會切換看板就悄悄把還沒存檔的編輯內容蓋掉。
@@ -1965,24 +2004,60 @@ async function callGAS(params, retry=1) {
     throw e;
   }
 }
+// ★ 2026-11-27：讀取／儲存時不再蓋全頁遮罩，改成狀態列顯示「載入中」，同時整個 Scrum 區塊暫時不能操作（inert），
+// 避免載入途中打字、換日期、新增成員，結果被載入的資料蓋掉或存到錯的日期。
+function setScrumLocked(locked) {
+  const c = document.querySelector('#page-scrum .container');
+  if(!c) return;
+  c.inert = locked;
+  c.classList.toggle('scrum-locked', locked);
+}
+
+// 上一個工作日：往前一天，遇到週六、週日再往前（週一 → 上週五）
+function prevWorkday(dateVal) {
+  const d = new Date(dateVal + 'T12:00:00');
+  do { d.setDate(d.getDate() - 1); } while(d.getDay() === 0 || d.getDay() === 6);
+  return {
+    val:   `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
+    label: `${d.getMonth()+1}/${d.getDate()} ${WD[d.getDay()]}`
+  };
+}
+
+// 讀某天立會時，同時在背景先抓「上一個工作日」，按「複製上一個工作日內容」時就不用再等一次讀取。
+// 預抓結果只用一次、10 分鐘內有效；過期、失敗或沒抓到，就照原本重新讀取。
+const SCRUM_PREFETCH_TTL_MS = 10 * 60 * 1000;
+let scrumPrefetch = {};
+function prefetchScrumDay(dateVal) {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateVal || '')) return;
+  scrumPrefetch[dateVal] = { at: Date.now(), promise: callGAS({ action:'load', date:dateVal }).catch(() => null) };
+}
+function takeScrumPrefetch(dateVal) {
+  const e = scrumPrefetch[dateVal];
+  delete scrumPrefetch[dateVal];
+  return (e && Date.now() - e.at < SCRUM_PREFETCH_TTL_MS) ? e.promise : null;
+}
+
 async function loadData() {
   if(isBusy) return; isBusy=true;
-  showLoading('從 Google Sheets 載入資料中...');
+  const dateVal = getDate();
+  setScrumLocked(true);
+  setStatus('loading','從 Google Sheets 載入資料中...');
+  if(dateVal) prefetchScrumDay(prevWorkday(dateVal).val); // 與當天的讀取同時送出，不會多等
   try {
-    const result=await callGAS({action:'load',date:getDate()});
+    const result=await callGAS({action:'load',date:dateVal});
     if(result.ok&&Array.isArray(result.members)&&result.members.length>0){
       members=result.members.map(m=>({id:nid++,name:safeStr(m.name),yesterday:safeStr(m.yesterday),today:safeStr(m.today)}));
-      renderMembers(); hideLoading();
+      renderMembers();
       setStatus('ok',`已載入 ${members.length} 位成員（${getDateLabel()}）`);
       showToast(`✅ 已載入 ${members.length} 位成員`,'success');
     } else if(result.ok){
       // 當天沒紀錄 → 回到目前報告名單（避免沿用前一個查詢日期的舊成員，例如已離職人員）
-      members=DEFAULT_NAMES.map(n=>({id:nid++,name:n,yesterday:'',today:''})); renderMembers(); hideLoading();
+      members=DEFAULT_NAMES.map(n=>({id:nid++,name:n,yesterday:'',today:''})); renderMembers();
       setStatus('ok',`${getDateLabel()} 尚無紀錄`);
       showToast(`📭 ${getDateLabel()} 尚無紀錄`,'error');
     } else { throw new Error(result.message||'未知錯誤'); }
-  } catch(e){ hideLoading(); setStatus('error','載入失敗：'+e.message); showToast('❌ 載入失敗','error'); }
-  isBusy=false;
+  } catch(e){ setStatus('error','載入失敗：'+e.message); showToast('❌ 載入失敗','error'); }
+  finally { isBusy=false; setScrumLocked(false); }
 }
 async function copyYesterdayToday() {
   if(isBusy) return;
@@ -1990,23 +2065,22 @@ async function copyYesterdayToday() {
   // 算出上一個工作日：往前一天，遇到週六、週日再往前（週一 → 上週五）
   const todayVal = getDate();
   if(!todayVal) { showToast('請先選擇日期','error'); return; }
-  const todayDate = new Date(todayVal + 'T12:00:00');
-  const yestDate = new Date(todayDate);
-  do { yestDate.setDate(yestDate.getDate() - 1); } while(yestDate.getDay() === 0 || yestDate.getDay() === 6);
-  const yestVal = `${yestDate.getFullYear()}-${String(yestDate.getMonth()+1).padStart(2,'0')}-${String(yestDate.getDate()).padStart(2,'0')}`;
-  const yestLabel = `${yestDate.getMonth()+1}/${yestDate.getDate()} ${WD[yestDate.getDay()]}`;
+  const { val: yestVal, label: yestLabel } = prevWorkday(todayVal);
 
-  // 用 status bar 顯示進度，不用全頁 Loading Overlay（避免擋住操作）
+  // 用 status bar 顯示進度，不用全頁 Loading Overlay；期間鎖住 Scrum 區塊，避免換日期後存到錯的日期
   isBusy = true;
+  setScrumLocked(true);
   setStatus('loading', `讀取 ${yestLabel} 的資料中...`);
 
   try {
-    const result = await callGAS({ action: 'load', date: yestVal });
+    // 優先用進頁時已預抓的上一個工作日；沒有、過期或失敗就重新讀取
+    const pre = takeScrumPrefetch(yestVal);
+    let result = pre ? await pre : null;
+    if(!result || !result.ok) result = await callGAS({ action: 'load', date: yestVal });
 
     if(!result.ok || !Array.isArray(result.members) || result.members.length === 0) {
       setStatus('error', `${yestLabel} 尚無紀錄`);
       showToast(`📭 ${yestLabel} 尚無紀錄，無法複製`, 'error');
-      isBusy = false;
       return;
     }
 
@@ -2036,14 +2110,14 @@ async function copyYesterdayToday() {
     if(matched === 0) {
       setStatus('error', `找不到相符的成員名稱（${yestLabel}）`);
       showToast(`⚠️ 找不到相符的成員名稱（${yestLabel}）`, 'error');
-      isBusy = false;
       return;
     }
 
-    // 複製成功後立即自動存檔，避免重新整理時內容消失
+    // 複製成功後立即自動存檔，避免重新整理時內容消失（存到按下按鈕當時的日期）
     setStatus('loading', `自動儲存中...`);
     const payload = members.map(m => ({ name: m.name, yesterday: m.yesterday, today: m.today }));
-    const saveResult = await callGAS({ action: 'save', date: getDate(), data: JSON.stringify(payload) });
+    const saveResult = await callGAS({ action: 'save', date: todayVal, data: JSON.stringify(payload) });
+    delete scrumPrefetch[todayVal];
 
     if(saveResult.ok) {
       setStatus('ok', `已複製 ${matched} 位成員的上一個工作日內容並自動儲存（來源：${yestLabel}）`);
@@ -2057,21 +2131,24 @@ async function copyYesterdayToday() {
   } catch(e) {
     setStatus('error', '讀取失敗：' + e.message);
     showToast('❌ 讀取失敗：' + e.message, 'error');
+  } finally {
     isBusy = false;
+    setScrumLocked(false);
   }
-  isBusy = false;
 }
 
 async function saveData() {
   if(isBusy) return; isBusy=true; syncFields();
-  showLoading('儲存資料至 Google Sheets...');
+  const dateVal = getDate();
+  setScrumLocked(true);
+  setStatus('loading','儲存資料至 Google Sheets...');
   try {
     const payload=members.map(m=>({name:m.name,yesterday:m.yesterday,today:m.today}));
-    const result=await callGAS({action:'save',date:getDate(),data:JSON.stringify(payload)});
-    if(result.ok){ hideLoading(); setStatus('ok',`已儲存至 Sheets（${getDateLabel()}）`); showToast('✅ 已儲存至 Google Sheets！','success'); }
+    const result=await callGAS({action:'save',date:dateVal,data:JSON.stringify(payload)});
+    if(result.ok){ delete scrumPrefetch[dateVal]; setStatus('ok',`已儲存至 Sheets（${getDateLabel()}）`); showToast('✅ 已儲存至 Google Sheets！','success'); }
     else throw new Error(result.message||'未知錯誤');
-  } catch(e){ hideLoading(); setStatus('error','儲存失敗：'+e.message); showToast('❌ 儲存失敗','error'); }
-  isBusy=false;
+  } catch(e){ setStatus('error','儲存失敗：'+e.message); showToast('❌ 儲存失敗','error'); }
+  finally { isBusy=false; setScrumLocked(false); }
 }
 function generateText() {
   syncFields(); if(!members.length){showToast('尚無成員資料','error');return;}
@@ -2776,8 +2853,30 @@ function getSysColorClass(sys) {
   return 'sys-color-other';
 }
 
-function renderTable(type) {
-  const tbody = document.getElementById('tbody-'+type);
+// Memo 高度跟著內容走；實際顯示的行數由 CSS 的 min/max-height 限制（平常 1~3 行、編輯時 4 行）
+// 批次處理：先全部設 auto → 一次量完所有高度 → 再全部寫回，避免每個 Memo 各觸發一次整張表重排（53 筆時 378ms → 數十 ms）
+function autoSizeMemos(els) {
+  const list = Array.from(els);
+  if(!list.length) return;
+  const y = window.scrollY; // 量測時表格會暫時變矮，頁面可能被往上推，量完要捲回原位
+  list.forEach(el => { el.style.height = 'auto'; });
+  const heights = list.map(el => el.scrollHeight);
+  list.forEach((el, i) => { el.style.height = (heights[i] + 2) + 'px'; }); // +2：上下邊框（border-box）
+  if(window.scrollY !== y) window.scrollTo(window.scrollX, y);
+}
+function autoSizeMemo(el) { autoSizeMemos([el]); }
+
+// 視窗寬度改變時 Memo 換行數會變，重新計算高度
+let memoResizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(memoResizeTimer);
+  memoResizeTimer = setTimeout(() => {
+    if(currentPage === 'progress') autoSizeMemos(document.querySelectorAll('#page-progress .cell-memo'));
+  }, 150);
+});
+
+// 目前畫面上看得到的主項目（套用 ITSR 多選篩選＋模糊搜尋）；表格與匯出 Excel 共用
+function getVisibleProgressRows(type) {
   const allRows = (progressData[type]||[]).map(upgradeProgressItem);
 
   // 套用 ITSR 多選篩選（若有選擇）
@@ -2791,6 +2890,14 @@ function renderTable(type) {
   if(fuzzyQ){
     rows = rows.filter(r => fuzzyMatch(fuzzyQ, r.mis) || fuzzyMatch(fuzzyQ, r.name));
   }
+  return rows;
+}
+
+function renderTable(type) {
+  const tbody = document.getElementById('tbody-'+type);
+  const filterSet = itsrFilter[type] || new Set();
+  const fuzzyQ = fuzzySearchState[type] || '';
+  const rows = getVisibleProgressRows(type);
 
   let html = '';
 
@@ -2847,7 +2954,7 @@ function renderTable(type) {
       <td><input type="date" class="cell-date-picker" value="${dateToInputVal(r.golive||'')}" onchange="updateMasterCell('${type}','${r.id}','golive',inputValToDate(this.value))" title="預計上線日期" style="width:100%"></td>
       <td><input type="date" class="cell-date-picker" value="${dateToInputVal(r.deliveryDate||'')}" onchange="updateMasterCell('${type}','${r.id}','deliveryDate',inputValToDate(this.value))" title="預計交付日期（對客戶）" style="width:100%"></td>
       <td><textarea class="cell-memo" rows="1" placeholder="可備註說明…" title="備註 Memo（自由輸入）"
-        oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,80)+'px';updateMasterCell('${type}','${r.id}','memo',this.value)">${esc(r.memo||'')}</textarea></td>
+        oninput="autoSizeMemo(this);updateMasterCell('${type}','${r.id}','memo',this.value)" onblur="this.scrollTop=0">${esc(r.memo||'')}</textarea></td>
       <td><button class="row-del-btn" onclick="deleteMasterRow('${type}','${r.id}')">✕</button></td>
     </tr>`;
 
@@ -2966,7 +3073,11 @@ function renderTable(type) {
     </tr>`;
   });
 
+  // 新表格的 Memo 先以 1 行高度排版、量完才長高；期間頁面變矮可能被往上推，所以在換掉表格「之前」記住捲動位置
+  const keepScrollY = window.scrollY;
   tbody.innerHTML = html;
+  autoSizeMemos(tbody.querySelectorAll('.cell-memo')); // Memo 依內容顯示 1~3 行
+  if(window.scrollY !== keepScrollY) window.scrollTo(window.scrollX, keepScrollY);
   initMasterDrag(type);
   setTimeout(() => {
     initResizableCols(document.getElementById('table-' + type));
@@ -3281,6 +3392,208 @@ function initMasterDrag(type) {
       }
     });
   });
+}
+
+/* ══════════════════════════════════════
+   BBP 進度 — 匯出 Excel（優化／需求各自匯出；只在 BBP 看板顯示）
+   - 匯出範圍：目前畫面（ITSR 篩選＋搜尋），含尚未儲存至 Sheets 的修改
+   - 只勾「需求」欄位 → 每個需求一列；有勾「子系統」欄位 → 每個子系統一列
+   - SheetJS 只在第一次按下載時才載入（cdnjs，含 SRI 驗證）
+══════════════════════════════════════ */
+const XLSX_LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const XLSX_LIB_SRI = 'sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==';
+const STORAGE_KEY_EXPORT_COLS = 'bbp_export_cols_v1';
+const EXPORT_TYPE_LABEL = { opt: '優化項目', req: '需求項目' };
+
+function exportFmtDate(v) {
+  const iv = dateToInputVal(v || '');
+  // 解析不了的內容（例如手打「待定」）照原文輸出，不要變空白
+  return iv ? iv.replace(/-/g, '/') : (v == null ? '' : String(v));
+}
+const EXCEL_CELL_MAX = 32767; // Excel 單一儲存格字數上限，超過會讓 Excel 開檔時要求修復
+function exportCell(v) {
+  return (typeof v === 'string' && v.length > EXCEL_CELL_MAX) ? v.slice(0, EXCEL_CELL_MAX - 3) + '...' : v;
+}
+function exportNum(v) {
+  if(v === '' || v == null) return '';
+  const n = parseFloat(v);
+  return isNaN(n) ? '' : n;
+}
+
+// level：master＝需求（主項目）欄位、sys＝子系統欄位；width＝Excel 欄寬（字元數）
+const EXPORT_COLS = [
+  {key:'mis',          label:'需求單號',     level:'master', width:18, get:(m)=>m.mis||''},
+  {key:'name',         label:'需求名稱',     level:'master', width:40, get:(m)=>m.name||''},
+  {key:'itsr',         label:'ITSR狀態',     level:'master', width:14, get:(m)=>m.itsr||''},
+  {key:'integTest',    label:'預計整合測試', level:'master', width:13, get:(m)=>exportFmtDate(m.integTest)},
+  {key:'golive',       label:'預計上線日期', level:'master', width:13, get:(m)=>exportFmtDate(m.golive)},
+  {key:'deliveryDate', label:'預計交付日期', level:'master', width:13, get:(m)=>exportFmtDate(m.deliveryDate)},
+  {key:'totalPoint',   label:'需求點數合計', level:'master', width:12, get:(m)=>exportNum(calcTotalPoints(m.systems))},
+  {key:'memo',         label:'備註Memo',     level:'master', width:50, get:(m)=>m.memo||''},
+  {key:'system',       label:'系統',         level:'sys',    width:8,  get:(m,s)=>s.system||''},
+  {key:'ra',           label:'RA負責',       level:'sys',    width:10, get:(m,s)=>s.ra||''},
+  {key:'raDate',       label:'RA預計',       level:'sys',    width:12, get:(m,s)=>exportFmtDate(s.raDate)},
+  {key:'sa',           label:'SA負責',       level:'sys',    width:10, get:(m,s)=>s.sa||''},
+  {key:'saDate',       label:'SA預計',       level:'sys',    width:12, get:(m,s)=>exportFmtDate(s.saDate)},
+  {key:'pd',           label:'PD負責',       level:'sys',    width:10, get:(m,s)=>s.pd||''},
+  {key:'pdDate',       label:'PD預計',       level:'sys',    width:12, get:(m,s)=>exportFmtDate(s.pdDate)},
+  {key:'status',       label:'狀態',         level:'sys',    width:12, get:(m,s)=>s.status||''},
+  {key:'raPoint',      label:'RA Point',     level:'sys',    width:9,  get:(m,s)=>exportNum(s.raPoint)},
+  {key:'saPoint',      label:'SA Point',     level:'sys',    width:9,  get:(m,s)=>exportNum(s.saPoint)},
+  {key:'pdPoint',      label:'PD Point',     level:'sys',    width:9,  get:(m,s)=>exportNum(s.pdPoint)},
+  {key:'uatPoint',     label:'UAT Point',    level:'sys',    width:9,  get:(m,s)=>exportNum(s.uatPoint)}
+];
+
+let exportType = 'opt';
+let exportSelected = (function(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_EXPORT_COLS);
+    if(raw) {
+      const keys = JSON.parse(raw).filter(k => EXPORT_COLS.some(c => c.key === k));
+      if(keys.length) return new Set(keys);
+    }
+  } catch(e) {}
+  return new Set(EXPORT_COLS.map(c => c.key));
+})();
+function saveExportCols() {
+  try { localStorage.setItem(STORAGE_KEY_EXPORT_COLS, JSON.stringify(Array.from(exportSelected))); } catch(e) {}
+}
+
+function syncProgressExportBtns() {
+  document.querySelectorAll('.progress-export-btn').forEach(b => {
+    b.style.display = (progressBoard === 'bbp') ? '' : 'none';
+  });
+}
+
+function openExportModal(type) {
+  if(progressBoard !== 'bbp') return;
+  exportType = type;
+  document.getElementById('export-modal-title').textContent = `📥 匯出 Excel — ${EXPORT_TYPE_LABEL[type]}`;
+  renderExportColList();
+  openModal('export-modal');
+}
+
+function renderExportColList() {
+  const groups = [
+    {level:'master', title:'需求欄位'},
+    {level:'sys',    title:'子系統欄位'}
+  ];
+  document.getElementById('export-col-list').innerHTML = groups.map(g => `
+    <div class="export-col-group">
+      <div class="export-col-group-head">
+        <span class="export-col-group-title">${g.title}</span>
+        <span style="display:flex;gap:4px">
+          <button class="itsr-filter-action-btn" onclick="setExportColGroup('${g.level}',true)">全選</button>
+          <button class="itsr-filter-action-btn" onclick="setExportColGroup('${g.level}',false)">清除</button>
+        </span>
+      </div>
+      <div class="export-col-grid">
+        ${EXPORT_COLS.filter(c => c.level === g.level).map(c => `
+          <label class="itsr-filter-item">
+            <input type="checkbox" ${exportSelected.has(c.key) ? 'checked' : ''} onchange="onExportColChange('${c.key}',this.checked)">
+            <span>${esc(c.label)}</span>
+          </label>`).join('')}
+      </div>
+    </div>`).join('');
+  updateExportSummary();
+}
+
+function onExportColChange(key, checked) {
+  if(checked) exportSelected.add(key); else exportSelected.delete(key);
+  saveExportCols();
+  updateExportSummary();
+}
+
+function setExportColGroup(level, checked) {
+  EXPORT_COLS.filter(c => c.level === level).forEach(c => {
+    if(checked) exportSelected.add(c.key); else exportSelected.delete(c.key);
+  });
+  saveExportCols();
+  renderExportColList();
+}
+
+function updateExportSummary() {
+  const el  = document.getElementById('export-summary');
+  const btn = document.getElementById('export-confirm-btn');
+  const cols = EXPORT_COLS.filter(c => exportSelected.has(c.key));
+  const masters = getVisibleProgressRows(exportType);
+  const sysMode = cols.some(c => c.level === 'sys');
+  const rowCount = sysMode
+    ? masters.reduce((n, m) => n + Math.max(1, (m.systems || []).length), 0)
+    : masters.length;
+  const hints = [];
+  const filterSet = itsrFilter[exportType] || new Set();
+  if(filterSet.size > 0) hints.push(`ITSR 篩選 ${filterSet.size} 項`);
+  if(fuzzySearchState[exportType]) hints.push(`搜尋「${esc(fuzzySearchState[exportType])}」`);
+  if(!cols.length) {
+    el.innerHTML = '⚠️ 請至少勾選一個欄位';
+  } else if(!masters.length) {
+    el.innerHTML = '⚠️ 目前畫面沒有可匯出的項目' + (hints.length ? `（已套用：${hints.join('、')}）` : '');
+  } else {
+    el.innerHTML = `將匯出 <strong>${masters.length}</strong> 個需求 → Excel <strong>${rowCount}</strong> 列（${sysMode ? '每個子系統一列' : '每個需求一列'}）、${cols.length} 個欄位`
+      + (hints.length ? `<br>已套用：${hints.join('、')}` : '<br>未套用篩選（全部項目）');
+  }
+  btn.disabled = isBusyExport || !cols.length || !masters.length;
+}
+
+let xlsxLibPromise = null;
+let isBusyExport = false; // 匯出中（避免關掉再開視窗時按鈕被重新啟用、重複下載）
+function loadXlsxLib() {
+  if(window.XLSX) return Promise.resolve(window.XLSX);
+  if(!xlsxLibPromise) {
+    xlsxLibPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = XLSX_LIB_URL;
+      s.integrity = XLSX_LIB_SRI;
+      s.crossOrigin = 'anonymous';
+      s.referrerPolicy = 'no-referrer';
+      s.onload  = () => {
+        if(window.XLSX) { resolve(window.XLSX); return; }
+        xlsxLibPromise = null; s.remove(); reject(new Error('Excel 套件載入失敗，請再試一次'));
+      };
+      s.onerror = () => { xlsxLibPromise = null; s.remove(); reject(new Error('無法載入 Excel 套件，請檢查網路後再試')); };
+      document.head.appendChild(s);
+    });
+  }
+  return xlsxLibPromise;
+}
+
+async function confirmExportExcel() {
+  const btn = document.getElementById('export-confirm-btn');
+  if(isBusyExport || btn.disabled) return;
+  const type = exportType;
+  const cols = EXPORT_COLS.filter(c => exportSelected.has(c.key));
+  const masters = getVisibleProgressRows(type);
+  if(!cols.length)    { showToast('請至少勾選一個欄位', 'error'); return; }
+  if(!masters.length) { showToast('目前畫面沒有可匯出的項目', 'error'); return; }
+
+  isBusyExport = true;
+  btn.disabled = true;
+  btn.textContent = '⏳ 產生中...';
+  try {
+    const XLSX = await loadXlsxLib();
+    const sysMode = cols.some(c => c.level === 'sys');
+    const aoa = [cols.map(c => c.label)];
+    masters.forEach(m => {
+      const systems = (m.systems && m.systems.length) ? m.systems : [{}];
+      (sysMode ? systems : [{}]).forEach(s => aoa.push(cols.map(c => exportCell(c.get(m, s)))));
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = cols.map(c => ({ wch: c.width }));
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{r:0, c:0}, e:{r:aoa.length - 1, c:cols.length - 1} }) };
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, EXPORT_TYPE_LABEL[type]);
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    XLSX.writeFile(wb, `BBP進度_${EXPORT_TYPE_LABEL[type]}_${ymd}.xlsx`);
+    closeModal('export-modal');
+    showToast(`✅ 已匯出 ${EXPORT_TYPE_LABEL[type]} ${aoa.length - 1} 列`, 'success');
+  } catch(e) {
+    showToast('❌ 匯出失敗：' + e.message, 'error');
+  }
+  isBusyExport = false;
+  btn.textContent = '📥 下載 Excel';
+  updateExportSummary(); // 依目前勾選與資料重新決定下載鈕能不能按
 }
 
 /* ══════════════════════════════════════
@@ -4187,7 +4500,7 @@ document.addEventListener('keydown',e=>{
     doLogin(); return;
   }
   if(e.key==='Escape'){
-    ['parse-modal','add-theme-modal','add-doc-modal','paste-doc-modal'].forEach(id=>{
+    ['parse-modal','add-theme-modal','add-doc-modal','paste-doc-modal','export-modal'].forEach(id=>{
       if(document.getElementById(id).classList.contains('show')) closeModal(id);
     });
     cancelAdd();
@@ -4240,6 +4553,7 @@ function initResizableCols(table) {
         document.body.style.userSelect = '';
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
+        autoSizeMemos(table.querySelectorAll('.cell-memo')); // 欄寬變了，Memo 換行數跟著變
       };
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
