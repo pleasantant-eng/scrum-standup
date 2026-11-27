@@ -584,6 +584,12 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
 .master-row:hover td{background:linear-gradient(135deg,#eff6ff,#dbeafe)!important}
 .master-row.is-expanded td{background:#fff!important;border-bottom:none!important}
 .master-row.is-expanded:hover td{background:#f8fafc!important}
+/* 每筆主項目的「存」按鈕：沒改過是灰色不能按，有未儲存的異動時變橘色 */
+.row-save-btn{margin-left:4px;font-size:11px;line-height:1;padding:4px 7px;border-radius:5px;border:1px solid #e2e8f0;background:#f1f5f9;color:#94a3b8;font-family:var(--font);font-weight:600;cursor:not-allowed;vertical-align:middle}
+.row-save-btn.has-changes{background:#f97316;border-color:#ea580c;color:#fff;cursor:pointer;box-shadow:0 1px 3px rgba(234,88,12,.35)}
+.row-save-btn.has-changes:hover{background:#ea580c}
+/* 剛按「＋新增主項目」的那一列短暫標亮（2.5 秒） */
+.progress-table tr.master-row.row-just-added td{background:#fef3c7!important;transition:background .3s}
 /* 子系統欄位標題列 */
 .detail-header-row td{padding:3px 8px;font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.05em;background:#f8fafc;border-bottom:1px solid var(--border)}
 /* 子系統資料列 */
@@ -608,7 +614,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
 /* Master-Detail Table — 固定欄寬（可手動拖拉調整） */
 .progress-table.master-detail-table{table-layout:fixed;width:100%;min-width:1260px}
 /* 拖曳把手 */
-.progress-table.master-detail-table th:nth-child(1){width:28px;min-width:28px}
+.progress-table.master-detail-table th:nth-child(1){width:64px;min-width:64px}
 /* 展開按鈕 */
 .progress-table.master-detail-table th:nth-child(2){width:32px;min-width:32px}
 /* 需求單號 */
@@ -1559,18 +1565,78 @@ let progressData = loadFromStorage(STORAGE_KEY_PROGRESS, getDefaultProgress());
 // 這樣即使畫面上有套用 ITSR 篩選／搜尋、或是 Sheet 上有這個分頁不知道的其他資料，
 // 存檔都不會去動到沒被標記異動的列。
 let progressDirtyMasters = { opt: new Set(), req: new Set() }; // 本次異動過的主項目 id
-let progressPendingDeletes = [];                                 // 本次明確要刪除的子系統 sysId
+// 本次明確要刪除的子系統：{ sysId, type, masterId }（記住屬於哪一筆，單筆「存」時只送那一筆的刪除）
+let progressPendingDeletes = [];
+// ★ 2026-11-27：每筆主項目的修改次數。存檔送出後，只有「送出到成功這段期間沒有再改」的才標成已存，
+// 避免存檔途中又改的內容被當成已存而漏存（整頁存與單筆存共用）。
+let progressDirtyVer = {};
+// ★ 2026-11-27：這次 session 用「＋新增主項目」加的項目，在存檔或重新整理前一律顯示，
+// 不受 ITSR 篩選／搜尋影響（新項目 ITSR 是空白，原本會被篩選藏起來，看起來像按鈕沒反應）。
+let progressForceShow = { opt: new Set(), req: new Set() };
 
 function markProgressDirty(type, masterId) {
   if (!progressDirtyMasters[type]) progressDirtyMasters[type] = new Set();
   progressDirtyMasters[type].add(masterId);
+  const k = type + ':' + masterId;
+  progressDirtyVer[k] = (progressDirtyVer[k] || 0) + 1;
+  syncRowSaveBtn(type, masterId);
 }
 function clearProgressDirtyState() {
   progressDirtyMasters = { opt: new Set(), req: new Set() };
   progressPendingDeletes = [];
+  progressDirtyVer = {};
+  progressForceShow = { opt: new Set(), req: new Set() };
 }
 function hasProgressUnsavedChanges() {
   return progressDirtyMasters.opt.size > 0 || progressDirtyMasters.req.size > 0 || progressPendingDeletes.length > 0;
+}
+// 某一筆主項目是否有未儲存的異動（欄位有改，或有刪掉的子系統還沒送出）
+function progressRowHasUnsaved(type, masterId) {
+  return (progressDirtyMasters[type] && progressDirtyMasters[type].has(masterId))
+    || progressPendingDeletes.some(d => d.type === type && d.masterId === masterId);
+}
+// 依目前狀態更新某一筆「存」按鈕（有改才亮）；按鈕不在畫面上（被篩掉、尚未畫出）就略過
+function syncRowSaveBtn(type, masterId) {
+  const btn = document.querySelector(`#tbody-${type} tr.master-row[data-row-id="${masterId}"] .row-save-btn`);
+  if(!btn) return;
+  const on = progressRowHasUnsaved(type, masterId);
+  btn.disabled = !on;
+  btn.classList.toggle('has-changes', on);
+  btn.title = on ? '只儲存這一筆（表頭＋所有子系統）' : '這筆沒有未儲存的異動';
+}
+function syncAllRowSaveBtns() {
+  ['opt','req'].forEach(type => {
+    document.querySelectorAll(`#tbody-${type} tr.master-row[data-row-id]`).forEach(tr => syncRowSaveBtn(type, tr.dataset.rowId));
+  });
+}
+// 把某筆主項目目前的內容攤平成「每個子系統一列」，給 saveProgressDelta 用（整頁存與單筆存共用）
+function buildProgressUpserts(type, m) {
+  return (m.systems||[]).map(sys => ({
+    type, id:m.id, mis:m.mis, name:m.name,
+    itsr:m.itsr||'', integTest:m.integTest||'', golive:m.golive||'',
+    deliveryDate:m.deliveryDate||'',
+    memo:m.memo||'',
+    sysId:sys.id, system:sys.system,
+    ra:sys.ra||'', raDate:sys.raDate||'',
+    sa:sys.sa||'', saDate:sys.saDate||'',
+    pd:sys.pd||'', pdDate:sys.pdDate||'',
+    status:sys.status||'',
+    raPoint:sys.raPoint!==''?sys.raPoint:'',
+    saPoint:sys.saPoint!==''?sys.saPoint:'',
+    pdPoint:sys.pdPoint!==''?sys.pdPoint:'',
+    uatPoint:sys.uatPoint!==''?sys.uatPoint:''
+  }));
+}
+// 存檔成功後：只把「送出後沒有再改」的主項目標成已存；送出的刪除從待刪清單移除（送出後才刪的保留）
+function commitProgressSaved(sentMasters, sentDeletes) {
+  sentMasters.forEach(({ type, id, ver }) => {
+    if((progressDirtyVer[type + ':' + id] || 0) === ver) {
+      progressDirtyMasters[type].delete(id);
+      progressForceShow[type].delete(id);
+    }
+  });
+  progressPendingDeletes = progressPendingDeletes.filter(d => !sentDeletes.includes(d));
+  syncAllRowSaveBtns();
 }
 
 /* ══════════════════════════════════════
@@ -2875,22 +2941,20 @@ window.addEventListener('resize', () => {
   }, 150);
 });
 
-// 目前畫面上看得到的主項目（套用 ITSR 多選篩選＋模糊搜尋）；表格與匯出 Excel 共用
-function getVisibleProgressRows(type) {
-  const allRows = (progressData[type]||[]).map(upgradeProgressItem);
-
-  // 套用 ITSR 多選篩選（若有選擇）
+// 某個主項目是否符合目前的 ITSR 多選篩選＋模糊搜尋（需求單號 / 需求名稱）
+function progressRowPassesFilter(type, r) {
   const filterSet = itsrFilter[type] || new Set();
-  let rows = filterSet.size > 0
-    ? allRows.filter(r => filterSet.has((r.itsr||'').trim()))
-    : allRows;
-
-  // 套用模糊搜尋（需求單號 / 需求名稱）
+  if(filterSet.size > 0 && !filterSet.has((r.itsr||'').trim())) return false;
   const fuzzyQ = fuzzySearchState[type] || '';
-  if(fuzzyQ){
-    rows = rows.filter(r => fuzzyMatch(fuzzyQ, r.mis) || fuzzyMatch(fuzzyQ, r.name));
-  }
-  return rows;
+  if(fuzzyQ && !(fuzzyMatch(fuzzyQ, r.mis) || fuzzyMatch(fuzzyQ, r.name))) return false;
+  return true;
+}
+
+// 目前畫面上看得到的主項目（套用篩選；本次新增、尚未存檔的項目一律顯示）；表格與匯出 Excel 共用
+function getVisibleProgressRows(type) {
+  const forced = progressForceShow[type] || new Set();
+  return (progressData[type]||[]).map(upgradeProgressItem)
+    .filter(r => forced.has(r.id) || progressRowPassesFilter(type, r));
 }
 
 function renderTable(type) {
@@ -2930,7 +2994,7 @@ function renderTable(type) {
 
     // ── 表頭列（收合時只顯示此列） ──
     html += `<tr class="master-row${expanded?' is-expanded':''}" draggable="true" data-row-id="${r.id}" data-row-type="${type}">
-      <td style="cursor:default"><span class="drag-handle" title="拖曳排序" style="display:inline-block;vertical-align:middle">⠿</span></td>
+      <td style="cursor:default;white-space:nowrap"><span class="drag-handle" title="拖曳排序" style="display:inline-block;vertical-align:middle">⠿</span>${(() => { const on = progressRowHasUnsaved(type, r.id); return `<button class="row-save-btn${on ? ' has-changes' : ''}" onclick="saveProgressMaster('${type}','${r.id}')" ${on ? '' : 'disabled'} title="${on ? '只儲存這一筆（表頭＋所有子系統）' : '這筆沒有未儲存的異動'}">存</button>`; })()}</td>
       <td style="text-align:center">
         <button class="expand-btn" onclick="toggleMasterRow('${type}','${r.id}')">${expanded?'▼':'▶'}</button>
       </td>
@@ -3309,7 +3373,20 @@ function addProgressRow(type) {
   });
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
   markProgressDirty(type, newId);
+  // 新項目 ITSR 是空白，若有套用 ITSR 篩選或搜尋，原本會被藏起來；存檔或重新整理前強制顯示
+  const wouldBeHidden = !progressRowPassesFilter(type, progressData[type][progressData[type].length - 1]);
+  progressForceShow[type].add(newId);
   renderTable(type);
+  // 捲到新的一列、標亮，游標放在「需求單號」
+  const tr = document.querySelector(`#tbody-${type} tr.master-row[data-row-id="${newId}"]`);
+  if(tr) {
+    tr.classList.add('row-just-added');
+    tr.scrollIntoView({ behavior:'auto', block:'center' }); // 直接跳過去（平滑捲動可能被中斷而停在半路）
+    const inp = tr.querySelector('input.cell-input');
+    if(inp) inp.focus({ preventScroll:true });
+    setTimeout(() => tr.classList.remove('row-just-added'), 2500);
+  }
+  if(wouldBeHidden) showToast('✅ 已新增在表格最下方（目前有篩選，新項目在存檔前會先保持顯示）', 'success');
 }
 
 function addDetailRow(type, masterId) {
@@ -3328,8 +3405,9 @@ function deleteMasterRow(type, rowId) {
   const name = master ? master.name : '此項目';
   if(!confirm(`確定要刪除「${name}」及其所有子系統記錄？`)) return;
   // 記下這個主項目目前所有子系統的 sysId，存檔時要明確告知後端刪除這幾列
-  (master && master.systems || []).forEach(s => { if(s.id) progressPendingDeletes.push(s.id); });
+  (master && master.systems || []).forEach(s => { if(s.id) progressPendingDeletes.push({ sysId: s.id, type, masterId: rowId }); });
   progressDirtyMasters[type].delete(rowId); // 已經整個刪除了，不需要再被當成「要更新」
+  progressForceShow[type].delete(rowId);
   progressData[type] = progressData[type].filter(r=>r.id!==rowId);
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
   renderTable(type);
@@ -3340,7 +3418,7 @@ function deleteDetailRow(type, masterId, sysId) {
   if(!master) return;
   if((master.systems||[]).length <= 1) { showToast('至少需要保留一個子系統','error'); return; }
   if(!confirm('確定要刪除此子系統記錄？')) return;
-  progressPendingDeletes.push(sysId); // 明確告知後端只刪這一列
+  progressPendingDeletes.push({ sysId, type, masterId }); // 明確告知後端只刪這一列（記住屬於哪一筆，單筆存時用）
   master.systems = master.systems.filter(s=>s.id!==sysId);
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
   renderTable(type);
@@ -4288,32 +4366,20 @@ async function syncProgressToSheets() {
 
   // 只打包「被標記為異動」的主項目目前的完整內容（含它現有的每個子系統），
   // 沒被標記的主項目完全不會出現在這次送出的 upserts 裡。
+  // 同時記下每筆送出當下的修改次數，存檔成功後只把「之後沒有再改」的標成已存。
   const upserts = [];
+  const sentMasters = [];
   ['opt','req'].forEach(type=>{
     const dirtyIds = progressDirtyMasters[type] || new Set();
     if(!dirtyIds.size) return;
     (progressData[type]||[]).map(upgradeProgressItem).forEach(m=>{
       if(!dirtyIds.has(m.id)) return;
-      (m.systems||[]).forEach(sys=>{
-        upserts.push({
-          type, id:m.id, mis:m.mis, name:m.name,
-          itsr:m.itsr||'', integTest:m.integTest||'', golive:m.golive||'',
-          deliveryDate:m.deliveryDate||'',
-          memo:m.memo||'',
-          sysId:sys.id, system:sys.system,
-          ra:sys.ra||'', raDate:sys.raDate||'',
-          sa:sys.sa||'', saDate:sys.saDate||'',
-          pd:sys.pd||'', pdDate:sys.pdDate||'',
-          status:sys.status||'',
-          raPoint:sys.raPoint!==''?sys.raPoint:'',
-          saPoint:sys.saPoint!==''?sys.saPoint:'',
-          pdPoint:sys.pdPoint!==''?sys.pdPoint:'',
-          uatPoint:sys.uatPoint!==''?sys.uatPoint:''
-        });
-      });
+      upserts.push(...buildProgressUpserts(type, m));
+      sentMasters.push({ type, id: m.id, ver: progressDirtyVer[type + ':' + m.id] || 0 });
     });
   });
-  const deletes = progressPendingDeletes.slice();
+  const sentDeletes = progressPendingDeletes.slice();
+  const deletes = sentDeletes.map(d => d.sysId);
 
   try {
     const result = await callGAS({
@@ -4323,7 +4389,7 @@ async function syncProgressToSheets() {
     });
     hideLoading('progress-status-bar');
     if(result && result.ok) {
-      clearProgressDirtyState(); // 已經成功寫回 Sheets，這次 session 的異動標記可以清空了
+      commitProgressSaved(sentMasters, sentDeletes); // 只清掉這次真的送出、且送出後沒再改的
       setStatus('ok', `已儲存 ${upserts.length} 筆異動、刪除 ${deletes.length} 筆`, 'progress-status-bar');
       showToast('✅ 已儲存異動至 Sheets', 'success');
     } else {
@@ -4339,6 +4405,50 @@ async function syncProgressToSheets() {
   isBusyProgress = false;
 }
 
+// ★ 2026-11-27：單筆「存」——只送出這一筆主項目（表頭＋所有子系統）與它被刪掉的子系統，其他筆完全不送
+async function saveProgressMaster(type, masterId) {
+  if(isBusyProgress) { showToast('正在儲存或載入中，請稍候再按', 'error'); return; }
+  if(!progressRowHasUnsaved(type, masterId)) { showToast('這筆沒有未儲存的異動', 'error'); return; }
+  const m = (progressData[type]||[]).map(upgradeProgressItem).find(r => r.id === masterId);
+  if(!m) return;
+  isBusyProgress = true;
+  const label = m.mis || m.name || '這一筆';
+  const rowBtn = document.querySelector(`#tbody-${type} tr.master-row[data-row-id="${masterId}"] .row-save-btn`);
+  if(rowBtn) { rowBtn.disabled = true; rowBtn.textContent = '…'; }
+  showLoading(`儲存「${label}」至 Google Sheets...`, 'progress-status-bar');
+
+  const isDirty = progressDirtyMasters[type] && progressDirtyMasters[type].has(masterId);
+  const upserts = isDirty ? buildProgressUpserts(type, m) : [];
+  const sentMasters = isDirty ? [{ type, id: masterId, ver: progressDirtyVer[type + ':' + masterId] || 0 }] : [];
+  const sentDeletes = progressPendingDeletes.filter(d => d.type === type && d.masterId === masterId);
+  const deletes = sentDeletes.map(d => d.sysId);
+
+  try {
+    const result = await callGAS({
+      action: 'saveProgressDelta',
+      data: JSON.stringify({ upserts, deletes }),
+      board: progressBoard
+    });
+    hideLoading('progress-status-bar');
+    if(result && result.ok) {
+      commitProgressSaved(sentMasters, sentDeletes);
+      setStatus('ok', `已儲存「${label}」（${upserts.length} 個子系統${deletes.length ? '、刪除 ' + deletes.length + ' 個' : ''}）`, 'progress-status-bar');
+      showToast(`✅ 已儲存「${label}」`, 'success');
+    } else {
+      throw new Error((result && result.message) || '儲存失敗');
+    }
+  } catch(e) {
+    hideLoading('progress-status-bar');
+    setStatus('error', `儲存「${label}」失敗：` + e.message, 'progress-status-bar');
+    showToast('❌ 儲存失敗：' + e.message, 'error');
+    // 失敗時不清標記，按鈕維持亮著可以再按一次
+  }
+  isBusyProgress = false;
+  const btnNow = document.querySelector(`#tbody-${type} tr.master-row[data-row-id="${masterId}"] .row-save-btn`);
+  if(btnNow) btnNow.textContent = '存';
+  syncRowSaveBtn(type, masterId);
+}
+
 async function loadProgressFromSheets() {
   if(isBusyProgress) return;
   // ★ 重新整理／切換看板都會整批換掉 progressData，如果目前有尚未按「儲存至
@@ -4349,6 +4459,7 @@ async function loadProgressFromSheets() {
     clearProgressDirtyState();
   }
   progressData = { opt:[], req:[] };
+  progressForceShow = { opt: new Set(), req: new Set() }; // 重新載入後，依篩選正常顯示
   isBusyProgress = true;
   const btn = document.getElementById('progress-load-btn');
   const origHTML = btn ? btn.innerHTML : '';
