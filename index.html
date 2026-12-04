@@ -839,6 +839,13 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
 }
 .col-resizer:hover,.col-resizer.dragging{border-right-color:var(--accent)}
 
+/* ── 表頭點擊排序（2026-12-04）：只限進度頁；箭頭用 ::after，不改欄寬 ── */
+#page-progress .progress-table th.sortable{cursor:pointer}
+#page-progress .progress-table th.sortable:hover{background:#eef2f7;color:#1e293b}
+#page-progress .progress-table th.sortable[data-sort-dir]{color:#1d4ed8}
+#page-progress .progress-table th.sortable[data-sort-dir="asc"]::after{content:" ▲";font-size:10px}
+#page-progress .progress-table th.sortable[data-sort-dir="desc"]::after{content:" ▼";font-size:10px}
+
 /* 甘特圖狀態欄 */
 .gantt-table td.status-cell{
   background:#fff;font-size:11px;font-weight:600;
@@ -1151,7 +1158,7 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
         </div>
         <span class="tb-divider progress-bbp-only"></span>
         <button class="tb-btn" id="progress-load-btn" onclick="loadProgressFromSheets()" title="重新從 Google Sheets 載入"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span>重新整理</span></button>
-        <button class="tb-btn tb-primary" id="progress-sync-btn" onclick="syncProgressToSheets()" title="把所有尚未儲存的修改存到 Google Sheets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>儲存至 Sheets</span></button>
+        <button class="tb-btn tb-primary" id="progress-sync-btn" onclick="syncProgressToSheets()" title="把所有尚未儲存的修改（含主項目的排列順序）存到 Google Sheets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>儲存至 Sheets</span></button>
       </div>
     </div>
     <div class="status-bar" id="progress-status-bar">
@@ -1196,13 +1203,13 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
             <tr>
               <th></th>
               <th></th>
-              <th>需求單號</th>
-              <th class="pc-name">需求名稱</th>
-              <th class="pc-itsr">ITSR狀態</th>
-              <th class="pc-integTest">預計整合測試</th>
-              <th class="pc-golive">預計上線日期</th>
-              <th class="pc-deliveryDate">預計交付日期</th>
-              <th class="pc-memo">備註 Memo</th>
+              <th class="sortable" data-sort="mis" title="點一下依「需求單號」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">需求單號</th>
+              <th class="pc-name sortable" data-sort="name" title="點一下依「需求名稱」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">需求名稱</th>
+              <th class="pc-itsr sortable" data-sort="itsr" title="點一下依「ITSR狀態（依流程順序）」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">ITSR狀態</th>
+              <th class="pc-integTest sortable" data-sort="integTest" title="點一下依「預計整合測試」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">預計整合測試</th>
+              <th class="pc-golive sortable" data-sort="golive" title="點一下依「預計上線日期」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">預計上線日期</th>
+              <th class="pc-deliveryDate sortable" data-sort="deliveryDate" title="點一下依「預計交付日期」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">預計交付日期</th>
+              <th class="pc-memo sortable" data-sort="memo" title="點一下依「備註 Memo」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">備註 Memo</th>
               <th></th>
             </tr>
           </thead>
@@ -1247,13 +1254,13 @@ code{background:#e2e8f0;padding:1px 5px;border-radius:3px;font-family:var(--mono
             <tr>
               <th></th>
               <th></th>
-              <th>需求單號</th>
-              <th class="pc-name">需求名稱</th>
-              <th class="pc-itsr">ITSR狀態</th>
-              <th class="pc-integTest">預計整合測試</th>
-              <th class="pc-golive">預計上線日期</th>
-              <th class="pc-deliveryDate">預計交付日期</th>
-              <th class="pc-memo">備註 Memo</th>
+              <th class="sortable" data-sort="mis" title="點一下依「需求單號」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">需求單號</th>
+              <th class="pc-name sortable" data-sort="name" title="點一下依「需求名稱」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">需求名稱</th>
+              <th class="pc-itsr sortable" data-sort="itsr" title="點一下依「ITSR狀態（依流程順序）」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">ITSR狀態</th>
+              <th class="pc-integTest sortable" data-sort="integTest" title="點一下依「預計整合測試」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">預計整合測試</th>
+              <th class="pc-golive sortable" data-sort="golive" title="點一下依「預計上線日期」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">預計上線日期</th>
+              <th class="pc-deliveryDate sortable" data-sort="deliveryDate" title="點一下依「預計交付日期」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">預計交付日期</th>
+              <th class="pc-memo sortable" data-sort="memo" title="點一下依「備註 Memo」排序，再點一下反向。排序會直接改變主項目順序，按「儲存至 Sheets」才會存成新順序">備註 Memo</th>
               <th></th>
             </tr>
           </thead>
@@ -1667,6 +1674,19 @@ let progressDirtyVer = {};
 // ★ 2026-11-27：這次 session 用「＋新增主項目」加的項目，在存檔或重新整理前一律顯示，
 // 不受 ITSR 篩選／搜尋影響（新項目 ITSR 是空白，原本會被篩選藏起來，看起來像按鈕沒反應）。
 let progressForceShow = { opt: new Set(), req: new Set() };
+// ★ 2026-12-04：主項目「排列順序」有沒有異動（拖曳、點表頭排序都算）。順序是整張表共用的屬性，
+// 不屬於某一筆主項目，所以不放在 progressDirtyMasters；只有「儲存至 Sheets」會送，單筆「存」不送。
+// progressOrderVer 的用途同 progressDirtyVer：存檔途中又調了順序，不能被當成已存。
+let progressOrderDirty = { opt: false, req: false };
+let progressOrderVer = { opt: 0, req: 0 };
+// 表頭目前顯示的排序箭頭：{ key, dir:'asc'|'desc' }；只是「上一次點了哪一欄」的提示，不存檔，
+// 手動拖曳、新增項目、改到排序欄位、重新載入都會清掉
+let progressSortState = { opt: null, req: null };
+
+function markProgressOrderDirty(type) {
+  progressOrderDirty[type] = true;
+  progressOrderVer[type] = (progressOrderVer[type] || 0) + 1;
+}
 
 function markProgressDirty(type, masterId) {
   if (!progressDirtyMasters[type]) progressDirtyMasters[type] = new Set();
@@ -1680,9 +1700,12 @@ function clearProgressDirtyState() {
   progressPendingDeletes = [];
   progressDirtyVer = {};
   progressForceShow = { opt: new Set(), req: new Set() };
+  progressOrderDirty = { opt: false, req: false };
+  progressOrderVer = { opt: 0, req: 0 };
 }
 function hasProgressUnsavedChanges() {
-  return progressDirtyMasters.opt.size > 0 || progressDirtyMasters.req.size > 0 || progressPendingDeletes.length > 0;
+  return progressDirtyMasters.opt.size > 0 || progressDirtyMasters.req.size > 0 || progressPendingDeletes.length > 0
+    || progressOrderDirty.opt || progressOrderDirty.req;
 }
 // 某一筆主項目是否有未儲存的異動（欄位有改，或有刪掉的子系統還沒送出）
 function progressRowHasUnsaved(type, masterId) {
@@ -1722,12 +1745,16 @@ function buildProgressUpserts(type, m) {
   }));
 }
 // 存檔成功後：只把「送出後沒有再改」的主項目標成已存；送出的刪除從待刪清單移除（送出後才刪的保留）
-function commitProgressSaved(sentMasters, sentDeletes) {
+function commitProgressSaved(sentMasters, sentDeletes, sentOrder) {
   sentMasters.forEach(({ type, id, ver }) => {
     if((progressDirtyVer[type + ':' + id] || 0) === ver) {
       progressDirtyMasters[type].delete(id);
       progressForceShow[type].delete(id);
     }
+  });
+  // 排列順序：送出之後沒有再調整才標成已存（單筆「存」不傳 sentOrder，不會動到這個旗標）
+  Object.keys(sentOrder || {}).forEach(type => {
+    if((progressOrderVer[type] || 0) === sentOrder[type]) progressOrderDirty[type] = false;
   });
   progressPendingDeletes = progressPendingDeletes.filter(d => !sentDeletes.includes(d));
   syncAllRowSaveBtns();
@@ -3109,6 +3136,7 @@ function renderTable(type) {
   const filterSet = itsrFilter[type] || new Set();
   const fuzzyQ = fuzzySearchState[type] || '';
   syncSectionCount(type);
+  syncSortIndicators(type);
 
   // 欄位組合：隱藏的需求欄位用 class 藏起來（th 與 td 都帶 pc-xxx）
   const table = document.getElementById('table-'+type);
@@ -3467,6 +3495,8 @@ function updateMasterCell(type, rowId, field, val) {
   if(row) row[field] = val;
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
   markProgressDirty(type, rowId);
+  // 改到目前拿來排序的欄位：箭頭作廢（資料不會自動重排，免得輸入到一半那一列就跳走）
+  if(progressSortState[type] && progressSortState[type].key === field) { progressSortState[type] = null; syncSortIndicators(type); }
 }
 
 function updateDetailCell(type, masterId, sysId, field, val) {
@@ -3499,6 +3529,7 @@ function addProgressRow(type) {
   });
   saveToStorage(STORAGE_KEY_PROGRESS, progressData);
   markProgressDirty(type, newId);
+  progressSortState[type] = null; // 新項目加在最後面，不再是排好的狀態（renderTable 會同步表頭箭頭）
   // 新項目 ITSR 是空白，若有套用 ITSR 篩選或搜尋，原本會被藏起來；存檔或重新整理前強制顯示
   const wouldBeHidden = !progressRowPassesFilter(type, progressData[type][progressData[type].length - 1]);
   progressForceShow[type].add(newId);
@@ -3550,6 +3581,97 @@ function deleteDetailRow(type, masterId, sysId) {
   renderTable(type);
 }
 
+/* ══════════════════════════════════════
+   表頭點擊排序（2026-12-04）
+   - 點一下由小到大、再點一下由大到小；排的是「整張表」（含被 ITSR 篩選／搜尋藏起來的項目）
+   - 排完就是新的主項目順序（記憶體），按「儲存至 Sheets」才會寫進 Sheets（跟拖曳同一套機制）
+   - 空白（含解析不了的日期）一律排最後，不論由小到大或由大到小
+   - ITSR狀態依流程順序（ITSR_OPTS：需求評估 → … → 結案 → Reject），不是依筆畫
+══════════════════════════════════════ */
+const PROGRESS_SORT_LABEL = { mis:'需求單號', name:'需求名稱', itsr:'ITSR狀態', integTest:'預計整合測試', golive:'預計上線日期', deliveryDate:'預計交付日期', memo:'備註 Memo' };
+const PROGRESS_SORT_DATE_KEYS = ['integTest', 'golive', 'deliveryDate'];
+
+// 排序用的值；回傳 null＝空白（排最後）
+function progressSortKeyOf(key, m) {
+  const raw = (m[key] === undefined || m[key] === null ? '' : String(m[key])).trim();
+  if(!raw) return null;
+  if(PROGRESS_SORT_DATE_KEYS.includes(key)) {
+    const iv = dateToInputVal(raw); // 和畫面日期欄顯示的是同一套轉換；「待定」之類解析不了的當空白
+    return iv ? { s: iv } : null;
+  }
+  if(key === 'itsr') {
+    const i = ITSR_OPTS.indexOf(raw);
+    return { n: i >= 0 ? i : ITSR_OPTS.length, s: raw }; // 不在選項內的舊值排在所有已知狀態之後
+  }
+  return { s: raw };
+}
+function compareProgressSortKey(key, a, b) {
+  if(a.n !== undefined && a.n !== b.n) return a.n - b.n;
+  if(PROGRESS_SORT_DATE_KEYS.includes(key)) return a.s < b.s ? -1 : a.s > b.s ? 1 : 0; // yyyy-MM-dd 字串比較即可
+  // 英數開頭（ITSR／MIS 單號、英文名稱）排在中文開頭（「待補單」、中文名稱）之前：瀏覽器預設會把中文排在英數前面，
+  // 排需求單號時「待補單」會全部擠到最上面；同一類之間再依中文定序（數字照數值大小比）
+  const ca = /^[0-9A-Za-z]/.test(a.s) ? 0 : 1, cb = /^[0-9A-Za-z]/.test(b.s) ? 0 : 1;
+  if(ca !== cb) return ca - cb;
+  return a.s.localeCompare(b.s, 'zh-Hant-TW', { numeric: true });
+}
+
+function sortProgressBy(type, key) {
+  if(loadedBoard !== progressBoard) return; // 資料還沒載入（畫面顯示載入中）
+  const list = progressData[type] || [];
+  if(list.length < 2) { showToast('項目少於 2 筆，不需要排序', 'error'); return; }
+  const cur = progressSortState[type];
+  const dir = (cur && cur.key === key && cur.dir === 'asc') ? 'desc' : 'asc';
+  const sign = dir === 'asc' ? 1 : -1;
+  const deco = list.map((m, i) => ({ m, i, k: progressSortKeyOf(key, m) }));
+  deco.sort((a, b) => {
+    if(!a.k || !b.k) return (!a.k && !b.k) ? a.i - b.i : (a.k ? -1 : 1); // 空白一律排最後
+    const c = compareProgressSortKey(key, a.k, b.k);
+    return c !== 0 ? c * sign : a.i - b.i; // 同值維持原本相對順序
+  });
+  const newOrder = deco.map(d => d.m);
+  const label = PROGRESS_SORT_LABEL[key] || key;
+  const dirText = dir === 'asc' ? '由小到大' : '由大到小';
+  progressSortState[type] = { key, dir };
+  if(newOrder.every((m, i) => m === list[i])) { // 本來就是這個順序：不動資料、不標成有異動
+    syncSortIndicators(type);
+    showToast(`目前已是「${label}」${dirText}的順序`, 'success');
+    return;
+  }
+  progressData[type] = newOrder;
+  saveToStorage(STORAGE_KEY_PROGRESS, progressData);
+  markProgressOrderDirty(type);
+  renderTable(type);
+  const hiddenN = list.length - getVisibleProgressRows(type).length;
+  showToast(`✅ 已依「${label}」${dirText}排序${hiddenN > 0 ? `（含被篩選隱藏的 ${hiddenN} 項）` : ''}，按「儲存至 Sheets」才會存成新順序`, 'success');
+}
+
+// 把目前的排序狀態標在表頭（▲／▼）；沒有排序狀態就全部清掉
+function syncSortIndicators(type) {
+  const st = progressSortState[type];
+  document.querySelectorAll('#table-' + type + ' thead th[data-sort]').forEach(th => {
+    if(st && th.dataset.sort === st.key) th.setAttribute('data-sort-dir', st.dir);
+    else th.removeAttribute('data-sort-dir');
+  });
+}
+
+// 表頭一次性綁定（用事件委派，表頭本身不會被重畫）。
+// 拖拉欄寬的把手在表頭裡面：從把手按下去、在表頭上放開，瀏覽器也會對表頭送 click，
+// 所以要記住「這一下是不是從把手按下去的」，是的話不當成點擊排序。
+function initProgressHeaderSort() {
+  ['opt', 'req'].forEach(type => {
+    const thead = document.querySelector('#table-' + type + ' thead');
+    if(!thead) return;
+    let downOnResizer = false;
+    thead.addEventListener('mousedown', e => { downOnResizer = !!(e.target.closest && e.target.closest('.col-resizer')); }, true);
+    thead.addEventListener('click', e => {
+      if(downOnResizer) { downOnResizer = false; return; }
+      const th = e.target.closest ? e.target.closest('th[data-sort]') : null;
+      if(th) sortProgressBy(type, th.dataset.sort);
+    });
+  });
+}
+initProgressHeaderSort();
+
 function initMasterDrag(type) {
   const tbody = document.getElementById('tbody-'+type);
   let dragSrc = null;
@@ -3567,16 +3689,22 @@ function initMasterDrag(type) {
     row.addEventListener('dragend', () => {
       row.classList.remove('dragging');
       tbody.querySelectorAll('tr').forEach(r=>r.classList.remove('drag-over'));
-      // rebuild order from DOM
-      const newOrder = [];
-      tbody.querySelectorAll('tr.master-row[data-row-id]').forEach(r=>{
-        const item = progressData[type].find(x=>x.id===r.dataset.rowId);
-        if(item) newOrder.push(item);
-      });
+      // 依畫面上的新順序重排「看得到的」項目：它們依序填回「原本各自佔的位置」，
+      // 被篩選藏起來的項目留在原位。（舊版直接拿畫面上的列當新清單，被篩選藏起來的項目會從記憶體消失）
+      const full = progressData[type] || [];
+      const domIds = Array.from(tbody.querySelectorAll('tr.master-row[data-row-id]')).map(r => r.dataset.rowId);
+      const byId = new Map(full.map(x => [x.id, x]));
+      const moved = domIds.map(id => byId.get(id)).filter(Boolean);
+      const movedSet = new Set(moved);
+      let k = 0;
+      const newOrder = full.map(x => movedSet.has(x) ? moved[k++] : x);
+      if(newOrder.every((x, i) => x === full[i])) return; // 位置沒變（拖了又放回原處、或沒放下就取消）→ 什麼都不做
       progressData[type] = newOrder;
       saveToStorage(STORAGE_KEY_PROGRESS, progressData);
+      progressSortState[type] = null; // 手動調過，表頭的排序箭頭作廢
+      markProgressOrderDirty(type);
       renderTable(type);
-      showToast('✅ 排序已儲存','success');
+      showToast('✅ 順序已調整，按「儲存至 Sheets」才會存到 Sheets','success');
     });
     row.addEventListener('dragover', e => {
       e.preventDefault();
@@ -4667,18 +4795,33 @@ async function syncProgressToSheets() {
   });
   const sentDeletes = progressPendingDeletes.slice();
   const deletes = sentDeletes.map(d => d.sysId);
+  // ★ 2026-12-04：排列順序有異動的類型，連同「目前主項目ID 的先後」一起送出（沒異動就不帶 order，送出的內容和以前完全相同）
+  const order = {}, sentOrder = {};
+  ['opt','req'].forEach(type => {
+    if(!progressOrderDirty[type]) return;
+    order[type] = (progressData[type]||[]).map(m => m.id);
+    sentOrder[type] = progressOrderVer[type] || 0;
+  });
+  const hasOrder = Object.keys(order).length > 0;
 
   try {
     const result = await callGAS({
       action: 'saveProgressDelta',
-      data: JSON.stringify({ upserts, deletes }),
+      data: JSON.stringify(hasOrder ? { upserts, deletes, order } : { upserts, deletes }),
       board: progressBoard
     });
     hideLoading('progress-status-bar');
     if(result && result.ok) {
-      commitProgressSaved(sentMasters, sentDeletes); // 只清掉這次真的送出、且送出後沒再改的
-      setStatus('ok', `已儲存 ${upserts.length} 筆異動、刪除 ${deletes.length} 筆`, 'progress-status-bar');
-      showToast('✅ 已儲存異動至 Sheets', 'success');
+      // 舊版 GAS 不認得 order：會回 ok 但沒有 orderSaved → 其他異動已存，順序維持「未儲存」並明確告知
+      const orderOk = hasOrder && !!result.orderSaved && typeof result.orderSaved === 'object';
+      commitProgressSaved(sentMasters, sentDeletes, orderOk ? sentOrder : {}); // 只清掉這次真的送出、且送出後沒再改的
+      if(hasOrder && !orderOk) {
+        setStatus('error', '其他異動已儲存，但排列順序沒有存到：Google Apps Script 還沒更新到支援排序的版本', 'progress-status-bar');
+        showToast('⚠️ 其他異動已儲存，但順序沒有存到（GAS 尚未更新）', 'error');
+      } else {
+        setStatus('ok', `已儲存 ${upserts.length} 筆異動、刪除 ${deletes.length} 筆${orderOk ? '、排列順序已更新' : ''}`, 'progress-status-bar');
+        showToast(orderOk ? '✅ 已儲存異動與排列順序至 Sheets' : '✅ 已儲存異動至 Sheets', 'success');
+      }
     } else {
       throw new Error((result && result.message) || '儲存失敗');
     }
@@ -4746,6 +4889,7 @@ async function loadProgressFromSheets() {
     clearProgressDirtyState();
   }
   progressData = { opt:[], req:[] };
+  progressSortState = { opt: null, req: null }; // 重新載入後順序以 Sheets 為準，箭頭清掉
   progressForceShow = { opt: new Set(), req: new Set() }; // 重新載入後，依篩選正常顯示
   isBusyProgress = true;
   const btn = document.getElementById('progress-load-btn');
